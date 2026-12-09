@@ -8,9 +8,11 @@
  *   DISCORD_CLIENT_ID      Discord アプリの Client ID
  *   DISCORD_CLIENT_SECRET  Discord アプリの Client Secret
  *   SESSION_SECRET         ログイン状態の署名に使う、長いランダムな文字列
- *   DISCORD_GUILD_ID       見られる人のサーバーID (このサーバーのメンバーなら見られる)
- *   DISCORD_ROLE_IDS       (任意) ロールIDをカンマ区切りで。指定するとこのロールを持つ人だけ
- *   DISCORD_USER_IDS       (任意) ユーザーIDをカンマ区切りで。サーバーに関係なく見られる人
+ *   DISCORD_GUILD_ID       指南書を見られる人がいる Discord サーバーのID
+ *   DISCORD_ROLE_IDS       指南書を見られるロールのID (複数ならカンマ区切り。どれか1つを持っていればOK)
+ *
+ * 指南書を見られるのは「DISCORD_GUILD_ID のサーバーで、DISCORD_ROLE_IDS のロールを持つ人」だけ。
+ * どちらかが未設定の間は、誰も見られない (安全側に倒す)。
  */
 
 export const SESSION_COOKIE = 'ek_session';

@@ -41,9 +41,9 @@ ${retry ? '<a class="btn" style="text-decoration:none;background-color:#5865F2" 
 }
 
 function missingConfig() {
-    const needed = ['DISCORD_CLIENT_ID', 'DISCORD_CLIENT_SECRET', 'SESSION_SECRET'];
+    const needed = ['DISCORD_CLIENT_ID', 'DISCORD_CLIENT_SECRET', 'SESSION_SECRET', 'DISCORD_GUILD_ID'];
     const missing = needed.filter(k => !env(k));
-    if (!env('DISCORD_GUILD_ID') && idList('DISCORD_USER_IDS').length === 0) missing.push('DISCORD_GUILD_ID または DISCORD_USER_IDS');
+    if (idList('DISCORD_ROLE_IDS').length === 0) missing.push('DISCORD_ROLE_IDS');
     return missing;
 }
 
@@ -62,18 +62,17 @@ async function discordGet(path, token) {
 
 /**
  * 見てよい人か判定する
- *   DISCORD_USER_IDS に入っている → OK
- *   DISCORD_GUILD_ID のサーバーのメンバー → OK (DISCORD_ROLE_IDS があれば、そのロールを持つ人だけ)
+ *   DISCORD_GUILD_ID のサーバーのメンバーで、DISCORD_ROLE_IDS のロールのどれかを持っている → OK
+ *   それ以外 → NG
  */
 async function checkAccess(user, token) {
-    if (idList('DISCORD_USER_IDS').includes(user.id)) return { ok: true };
     const guildId = env('DISCORD_GUILD_ID');
-    if (!guildId) return { ok: false, reason: 'not_allowed' };
+    const roles = idList('DISCORD_ROLE_IDS');
+    if (!guildId || roles.length === 0) return { ok: false, reason: 'not_configured' };
     const res = await discordGet(`/users/@me/guilds/${encodeURIComponent(guildId)}/member`, token);
     if (!res.ok) return { ok: false, reason: 'not_member' };
     const member = await res.json();
-    const roles = idList('DISCORD_ROLE_IDS');
-    if (roles.length && !(member.roles || []).some(r => roles.includes(r))) return { ok: false, reason: 'no_role' };
+    if (!(member.roles || []).some(r => roles.includes(r))) return { ok: false, reason: 'no_role' };
     return { ok: true, nick: member.nick || null };
 }
 
@@ -142,7 +141,7 @@ async function callback(req) {
     if (!access.ok) {
         const why = access.reason === 'no_role'
             ? 'このページを見るためのロールがありません。'
-            : 'このページは、指定された Discord サーバーのメンバーだけが見られます。';
+            : 'このページは、指定された Discord サーバーで決められたロールを持つ人だけが見られます。';
         return messagePage('見る権限がありません', `${why}（ログイン中: ${user.global_name || user.username}）`, {
             retry: true, headers: { 'Set-Cookie': clearState }
         });
