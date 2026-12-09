@@ -54,27 +54,26 @@ export default tseslint.config({
 `igl.html` は、指定した Discord サーバーで指定したロールを持つ人だけが見られます。
 ほかのページはログインなしで誰でも見られます。
 
-### Discord 側
+設定はサイトの **管理者画面（`/admin.html`、トップページの一番下の「管理者」）** から行います。
+Netlify の環境変数を設定する必要はありません。
 
-1. [Discord Developer Portal](https://discord.com/developers/applications) でアプリを作る
-2. 「OAuth2」で Client ID と Client Secret を控える
-3. 「OAuth2 → Redirects」に `https://<サイトのドメイン>/api/auth/callback` を追加する
+### はじめての設定
 
-### Netlify の環境変数
+1. `/admin.html` を開き、サイトの持ち主に伝えられている「セットアップコード」と新しい管理者パスワードを入力する
+   （パスワードを忘れたときも、セットアップコードで作り直せます）
+2. [Discord Developer Portal](https://discord.com/developers/applications) でアプリを作り、「OAuth2」で Client ID と Client Secret を控える
+3. 管理者画面に表示されるリダイレクトURL（`https://<サイトのドメイン>/api/auth/callback`）を、Discord アプリの「OAuth2 → Redirects」に追加する
+4. 管理者画面で、サーバーID・ロールID・Client ID・Client Secret を入力して保存し、「Discord との接続を確認」を押す
 
-| 名前 | 中身 |
-|---|---|
-| `DISCORD_CLIENT_ID` | Discord アプリの Client ID |
-| `DISCORD_CLIENT_SECRET` | Discord アプリの Client Secret |
-| `SESSION_SECRET` | ログイン状態の署名に使う、長いランダムな文字列 |
-| `DISCORD_GUILD_ID` | 指南書を見せたいサーバーのID |
-| `DISCORD_ROLE_IDS` | 指南書を見られるロールのID（複数ならカンマ区切り） |
-
-どれかが未設定の間は、誰も指南書を見られません。
 サーバーIDやロールIDは、Discord の「設定 → 詳細設定 → 開発者モード」をオンにすると右クリックでコピーできます。
+設定を保存すると、指南書にログイン中の人は全員ログインし直しになります。
 
 ### 仕組み
 
+- `admin.html` / `netlify/functions/admin.mjs` … 管理者画面とその API（`/api/admin/*`）
 - `netlify/functions/auth.mjs` … Discord ログイン（`/api/auth/login`, `/callback`, `/logout`, `/me`）
 - `netlify/edge-functions/igl-guard.js` … `igl.html` を返す前にログインを確認する
-- `netlify/lib/session.mjs` … ログイン状態の Cookie（署名付き）と設定の読み込み
+- `netlify/lib/config.mjs` … 設定の保存先（Netlify Blobs の `site-config`）
+- `netlify/lib/session.mjs` … 署名付き Cookie とパスワードのハッシュ
+
+Netlify の環境変数（`DISCORD_CLIENT_ID` など）が設定されている場合は、管理者画面で未入力の項目の代わりに使われます。

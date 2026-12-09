@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" type="image/png" href="logo.png" />
+    <title>管理者画面 - ゆるすと！</title>
+    <link rel="stylesheet" href="style.css" />
+    <style>
+        [hidden] { display: none !important; }
+        .admin-wrap { width: 100%; max-width: 640px; display: flex; flex-direction: column; gap: 20px; }
+        .panel { padding: 24px; box-sizing: border-box; width: 100%; }
+        .panel h2 { margin: 0 0 6px; font-size: 20px; }
+        .panel .lead { margin: 0 0 18px; color: var(--muted); font-size: 14px; font-weight: 700; }
+        .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+        .field label { font-weight: 800; font-size: 15px; }
+        .field .hint { font-size: 12px; color: var(--muted); font-weight: 700; }
+        .field input, .field textarea {
+            font-family: inherit; font-size: 16px; font-weight: 700; color: var(--text-color);
+            padding: 12px 14px; border: 2px solid var(--line-strong); border-radius: var(--radius-sm);
+            background: var(--surface-soft); box-sizing: border-box; width: 100%;
+        }
+        .field textarea { min-height: 84px; resize: vertical; line-height: 1.5; }
+        .field input:focus, .field textarea:focus { outline: none; border-color: var(--primary); background: #fff; box-shadow: var(--ring); }
+        .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+        .row .grow { flex: 1; min-width: 200px; }
+        .btn-sm { padding: 10px 18px; font-size: 15px; }
+        .btn-gray { background-color: #b3abc1; }
+        .btn-blurple { background-color: #5865F2; }
+        .msg { margin-top: 12px; font-size: 14px; font-weight: 800; white-space: pre-line; min-height: 1em; }
+        .msg.ok { color: #16a34a; }
+        .msg.ng { color: #ef4444; }
+        .status-badge { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px; font-weight: 800; font-size: 14px; }
+        .status-badge.ready { background: #dcfce7; color: #166534; }
+        .status-badge.notready { background: #fee2e2; color: #991b1b; }
+        .source { font-size: 11px; font-weight: 800; padding: 1px 8px; border-radius: 999px; margin-left: 6px; vertical-align: middle; }
+        .source.env { background: #e0f2fe; color: #075985; }
+        .source.admin { background: #f3e8ff; color: #6b21a8; }
+        .steps-list { margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.9; }
+        .steps-list code, .panel code { background: var(--surface-soft); padding: 1px 6px; border-radius: 6px; font-size: 13px; word-break: break-all; }
+        details summary { cursor: pointer; font-weight: 800; }
+        details[open] summary { margin-bottom: 14px; }
+        .topbar { width: 100%; max-width: 640px; display: flex; justify-content: flex-end; }
+    </style>
+</head>
+<body>
+    <a href="index.html" class="back-btn">← メニュー</a>
+    <div id="app">
+        <h1>管理者画面</h1>
+
+        <div class="admin-wrap">
+            <div id="loading" class="content-loader"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+
+            <!-- 初期設定 (管理者パスワードがまだないとき) / パスワードを忘れたとき -->
+            <section id="view-setup" class="pop-card panel" hidden>
+                <h2 id="setup-title">はじめに：管理者パスワードを作る</h2>
+                <p class="lead">サイトの持ち主にだけ伝えられている「セットアップコード」を入力して、管理者パスワードを作ります。パスワードを忘れたときも、ここから作り直せます。</p>
+                <form id="setup-form">
+                    <div class="field">
+                        <label for="setup-code">セットアップコード</label>
+                        <input id="setup-code" autocomplete="off" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" required>
+                    </div>
+                    <div class="field">
+                        <label for="setup-pw">新しい管理者パスワード（8文字以上）</label>
+                        <input id="setup-pw" type="password" autocomplete="new-password" minlength="8" required>
+                    </div>
+                    <div class="field">
+                        <label for="setup-pw2">もう一度入力</label>
+                        <input id="setup-pw2" type="password" autocomplete="new-password" minlength="8" required>
+                    </div>
+                    <button class="btn" type="submit" style="width:100%">パスワードを作って管理者画面へ</button>
+                    <div class="msg" id="setup-msg"></div>
+                </form>
+                <p id="setup-back" class="lead" style="margin:16px 0 0;text-align:center" hidden><a href="#" id="to-login">← パスワードでログイン</a></p>
+            </section>
+
+            <!-- ログイン -->
+            <section id="view-login" class="pop-card panel" hidden>
+                <h2>管理者ログイン</h2>
+                <p class="lead">管理者パスワードを入力してください。</p>
+                <form id="login-form">
+                    <div class="field">
+                        <label for="login-pw">管理者パスワード</label>
+                        <input id="login-pw" type="password" autocomplete="current-password" required>
+                    </div>
+                    <button class="btn" type="submit" style="width:100%">ログイン</button>
+                    <div class="msg" id="login-msg"></div>
+                </form>
+                <p class="lead" style="margin:16px 0 0;text-align:center"><a href="#" id="to-setup">パスワードを忘れた場合</a></p>
+            </section>
+
+            <!-- 管理画面 -->
+            <div id="view-admin" class="admin-wrap" hidden>
+                <section class="pop-card panel">
+                    <div class="row" style="justify-content:space-between">
+                        <h2 style="margin:0">IGL指南書のログイン設定</h2>
+                        <span id="status-badge" class="status-badge"></span>
+                    </div>
+                    <p class="lead" style="margin-top:10px">指定した Discord サーバーで、指定したロールを持つ人だけが <a href="igl.html">IGL指南書</a> を見られます。ほかのページは誰でも見られます。</p>
+
+                    <form id="config-form">
+                        <div class="field">
+                            <label for="cfg-guild">サーバーID <span class="source" id="src-guildId"></span></label>
+                            <input id="cfg-guild" inputmode="numeric" placeholder="例: 123456789012345678">
+                            <span class="hint">Discord でサーバーアイコンを右クリック →「サーバーIDをコピー」</span>
+                        </div>
+                        <div class="field">
+                            <label for="cfg-roles">ロールID <span class="source" id="src-roleIds"></span></label>
+                            <textarea id="cfg-roles" inputmode="numeric" placeholder="1行に1つ（どれか1つを持っていれば見られます）"></textarea>
+                            <span class="hint">サーバー設定 → ロール → ロールを右クリック →「ロールIDをコピー」</span>
+                        </div>
+                        <div class="field">
+                            <label for="cfg-client-id">Client ID <span class="source" id="src-clientId"></span></label>
+                            <input id="cfg-client-id" inputmode="numeric" placeholder="Discord アプリの OAuth2 画面にある Client ID">
+                        </div>
+                        <div class="field">
+                            <label for="cfg-client-secret">Client Secret <span class="source" id="src-clientSecret"></span></label>
+                            <input id="cfg-client-secret" type="password" autocomplete="off" placeholder="">
+                            <span class="hint" id="secret-hint">保存した Client Secret は画面には表示されません。変えるときだけ入力してください。</span>
+                        </div>
+                        <button class="btn" type="submit" style="width:100%">保存する</button>
+                        <div class="msg" id="config-msg"></div>
+                    </form>
+                </section>
+
+                <section class="pop-card panel">
+                    <h2>Discord アプリの準備</h2>
+                    <ol class="steps-list">
+                        <li><a href="https://discord.com/developers/applications" target="_blank" rel="noopener">Discord Developer Portal</a> で「New Application」からアプリを作る</li>
+                        <li>左の「OAuth2」で Client ID をコピーし、「Reset Secret」で Client Secret を表示してコピーする</li>
+                        <li>同じ画面の「Redirects」に、下のURLを追加して保存する</li>
+                    </ol>
+                    <div class="field" style="margin:14px 0 0">
+                        <label for="redirect-uri">リダイレクトURL</label>
+                        <div class="row">
+                            <input id="redirect-uri" class="grow" readonly>
+                            <button class="btn btn-sm btn-blurple" type="button" id="copy-redirect">コピー</button>
+                        </div>
+                        <span class="hint">サーバーIDやロールIDは、Discord の「設定 → 詳細設定 → 開発者モード」をオンにすると右クリックでコピーできます。</span>
+                    </div>
+                    <div class="row" style="margin-top:18px">
+                        <button class="btn btn-sm btn-blurple" type="button" id="test-btn">Discord との接続を確認</button>
+                    </div>
+                    <div class="msg" id="test-msg"></div>
+                </section>
+
+                <section class="pop-card panel">
+                    <h2>指南書のログイン</h2>
+                    <p class="lead">設定を保存すると、指南書にログイン中の人は全員ログインし直しになります（新しいロールの設定で確認し直すため）。設定を変えずにログアウトさせたいときは、下のボタンを使います。</p>
+                    <button class="btn btn-sm btn-gray" type="button" id="revoke-btn">指南書にログイン中の全員をログアウトさせる</button>
+                    <div class="msg" id="revoke-msg"></div>
+                </section>
+
+                <section class="pop-card panel">
+                    <details>
+                        <summary>管理者パスワードを変える</summary>
+                        <form id="password-form">
+                            <div class="field">
+                                <label for="pw-current">今のパスワード</label>
+                                <input id="pw-current" type="password" autocomplete="current-password" required>
+                            </div>
+                            <div class="field">
+                                <label for="pw-next">新しいパスワード（8文字以上）</label>
+                                <input id="pw-next" type="password" autocomplete="new-password" minlength="8" required>
+                            </div>
+                            <div class="field">
+                                <label for="pw-next2">もう一度入力</label>
+                                <input id="pw-next2" type="password" autocomplete="new-password" minlength="8" required>
+                            </div>
+                            <button class="btn btn-sm" type="submit">パスワードを変える</button>
+                            <div class="msg" id="password-msg"></div>
+                        </form>
+                    </details>
+                </section>
+
+                <div class="topbar">
+                    <button class="btn btn-sm btn-gray" type="button" id="logout-btn">管理者画面からログアウト</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const $ = id => document.getElementById(id);
+
+        async function api(path, body) {
+            const opts = body === undefined ? { cache: 'no-store' }
+                : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
+            const res = await fetch('/api/admin/' + path, opts);
+            let data = {};
+            try { data = await res.json(); } catch (e) { /* 空の返事 */ }
+            return { ok: res.ok, status: res.status, data };
+        }
+
+        function setMsg(id, text, ok) {
+            const el = $(id);
+            el.textContent = text || '';
+            el.className = 'msg' + (text ? (ok ? ' ok' : ' ng') : '');
+        }
+
+        function show(view) {
+            $('loading').hidden = true;
+            ['setup', 'login', 'admin'].forEach(v => { $('view-' + v).hidden = v !== view; });
+        }
+
+        function busy(btn, on, label) {
+            if (on) { btn.dataset.label = btn.textContent; btn.textContent = label || '処理中...'; btn.disabled = true; }
+            else { btn.textContent = btn.dataset.label || btn.textContent; btn.disabled = false; }
+        }
+
+        const SOURCE_LABEL = { admin: 'この画面で設定', env: 'Netlify の環境変数', none: '' };
+
+        function renderConfig(cfg) {
+            $('cfg-guild').value = cfg.guildId || '';
+            $('cfg-roles').value = (cfg.roleIds || []).join('\n');
+            $('cfg-client-id').value = cfg.clientId || '';
+            $('cfg-client-secret').value = '';
+            $('cfg-client-secret').placeholder = cfg.clientSecretSet ? '設定済み（変えるときだけ入力）' : 'Discord アプリの Client Secret';
+            $('redirect-uri').value = cfg.redirectUri;
+            Object.entries(cfg.sources || {}).forEach(([k, v]) => {
+                const el = $('src-' + k);
+                el.textContent = SOURCE_LABEL[v] || '';
+                el.className = 'source ' + v;
+                el.hidden = !SOURCE_LABEL[v];
+            });
+            const badge = $('status-badge');
+            if (cfg.missing.length) {
+                badge.className = 'status-badge notready';
+                badge.textContent = '未設定: ' + cfg.missing.join('、');
+            } else {
+                badge.className = 'status-badge ready';
+                badge.textContent = '✔ 準備完了';
+            }
+        }
+
+        async function loadAdmin() {
+            const r = await api('config');
+            if (!r.ok) return start();
+            renderConfig(r.data);
+            show('admin');
+        }
+
+        async function start() {
+            const r = await api('status');
+            if (!r.ok) { $('loading').hidden = true; alert('管理者画面を読み込めませんでした。'); return; }
+            if (r.data.loggedIn) return loadAdmin();
+            if (!r.data.setup) { $('setup-back').hidden = true; return show('setup'); }
+            show('login');
+        }
+
+        $('to-setup').onclick = e => {
+            e.preventDefault();
+            $('setup-title').textContent = '管理者パスワードを作り直す';
+            $('setup-back').hidden = false;
+            show('setup');
+        };
+        $('to-login').onclick = e => { e.preventDefault(); show('login'); };
+
+        $('setup-form').onsubmit = async e => {
+            e.preventDefault();
+            if ($('setup-pw').value !== $('setup-pw2').value) return setMsg('setup-msg', 'パスワードが一致しません。', false);
+            const btn = e.submitter; busy(btn, true);
+            const r = await api('setup', { code: $('setup-code').value, password: $('setup-pw').value });
+            busy(btn, false);
+            if (!r.ok) return setMsg('setup-msg', r.data.error || '失敗しました。', false);
+            $('setup-form').reset(); setMsg('setup-msg', '');
+            loadAdmin();
+        };
+
+        $('login-form').onsubmit = async e => {
+            e.preventDefault();
+            const btn = e.submitter; busy(btn, true);
+            const r = await api('login', { password: $('login-pw').value });
+            busy(btn, false);
+            if (!r.ok) return setMsg('login-msg', r.data.error || 'ログインできませんでした。', false);
+            $('login-form').reset(); setMsg('login-msg', '');
+            loadAdmin();
+        };
+
+        $('config-form').onsubmit = async e => {
+            e.preventDefault();
+            const btn = e.submitter; busy(btn, true, '保存中...');
+            const body = {
+                guildId: $('cfg-guild').value,
+                roleIds: $('cfg-roles').value,
+                clientId: $('cfg-client-id').value
+            };
+            if ($('cfg-client-secret').value.trim()) body.clientSecret = $('cfg-client-secret').value;
+            const r = await api('config', body);
+            busy(btn, false);
+            if (r.status === 401) return start();
+            if (!r.ok) return setMsg('config-msg', r.data.error || '保存できませんでした。', false);
+            renderConfig(r.data.config);
+            setMsg('config-msg', '保存しました。指南書にログイン中の人は、次に開いたときにログインし直しになります。', true);
+        };
+
+        $('copy-redirect').onclick = async () => {
+            try {
+                await navigator.clipboard.writeText($('redirect-uri').value);
+                $('copy-redirect').textContent = 'コピーしました';
+            } catch (e) {
+                $('redirect-uri').select();
+                $('copy-redirect').textContent = '選択しました';
+            }
+            setTimeout(() => { $('copy-redirect').textContent = 'コピー'; }, 1500);
+        };
+
+        $('test-btn').onclick = async e => {
+            const btn = e.currentTarget; busy(btn, true, '確認中...');
+            const r = await api('test', {});
+            busy(btn, false);
+            if (r.status === 401) return start();
+            setMsg('test-msg', r.data.message || r.data.error || '確認できませんでした。', !!r.data.ok);
+        };
+
+        $('revoke-btn').onclick = async e => {
+            if (!confirm('指南書にログイン中の全員をログアウトさせますか？')) return;
+            const btn = e.currentTarget; busy(btn, true);
+            const r = await api('revoke', {});
+            busy(btn, false);
+            if (r.status === 401) return start();
+            setMsg('revoke-msg', r.ok ? '全員をログアウトさせました。' : (r.data.error || '失敗しました。'), r.ok);
+        };
+
+        $('password-form').onsubmit = async e => {
+            e.preventDefault();
+            if ($('pw-next').value !== $('pw-next2').value) return setMsg('password-msg', '新しいパスワードが一致しません。', false);
+            const btn = e.submitter; busy(btn, true);
+            const r = await api('password', { current: $('pw-current').value, next: $('pw-next').value });
+            busy(btn, false);
+            if (r.status === 401 && !r.data.error) return start();
+            if (!r.ok) return setMsg('password-msg', r.data.error || '変更できませんでした。', false);
+            $('password-form').reset();
+            setMsg('password-msg', 'パスワードを変えました。', true);
+        };
+
+        $('logout-btn').onclick = async () => {
+            await api('logout', {});
+            show('login');
+        };
+
+        start();
+    </script>
+</body>
+</html>
