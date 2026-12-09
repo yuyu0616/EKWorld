@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IGL・コール・オーダー指南書</title>
+<link rel="icon" type="image/png" href="logo.png">
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#14121c; --panel:#1e1b2b; --panel2:#262238; --line:#3a3452;
+    --text:#f1eefa; --muted:#a9a3c2;
+    --pink:#ff4fa3; --lime:#c6f432; --cyan:#3ee0f0; --orange:#ff9a3c; --purple:#9b6bff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:"Noto Sans JP",sans-serif;background:var(--bg);color:var(--text);
+    line-height:1.8;font-size:16px;
+    background-image:
+      radial-gradient(circle at 8% 12%, rgba(255,79,163,.18) 0 140px, transparent 141px),
+      radial-gradient(circle at 92% 30%, rgba(198,244,50,.12) 0 180px, transparent 181px),
+      radial-gradient(circle at 15% 85%, rgba(62,224,240,.12) 0 160px, transparent 161px);
+    background-attachment:fixed;
+  }
+  h1,h2,h3,.round{font-family:"M PLUS Rounded 1c",sans-serif}
+  .wrap{max-width:960px;margin:0 auto;padding:0 20px 80px}
+
+  /* header */
+  header{padding:64px 0 36px;text-align:center}
+  .tag{display:inline-block;background:var(--lime);color:#1a1a1a;font-weight:800;
+       padding:4px 14px;border-radius:999px;font-size:13px;letter-spacing:.1em;transform:rotate(-2deg)}
+  header h1{font-size:clamp(30px,6vw,52px);font-weight:800;line-height:1.25;margin:18px 0 12px}
+  header h1 span{color:var(--pink)}
+  header p{color:var(--muted)}
+
+  /* nav */
+  nav{position:sticky;top:0;z-index:10;background:rgba(20,18,28,.9);backdrop-filter:blur(8px);
+      border-bottom:1px solid var(--line);margin-bottom:32px}
+  nav ul{list-style:none;display:flex;justify-content:center;gap:6px;flex-wrap:wrap;padding:10px}
+  nav a{display:block;color:var(--text);text-decoration:none;font-weight:700;font-size:14px;
+        padding:6px 14px;border-radius:999px;border:1px solid var(--line)}
+  nav a:hover{background:var(--panel2)}
+
+  /* core rules */
+  .core{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-bottom:56px}
+  .core div{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:18px 20px}
+  .core b{display:block;font-family:"M PLUS Rounded 1c";font-size:19px;margin-bottom:4px}
+  .core div:nth-child(1){border-color:var(--pink)}
+  .core div:nth-child(2){border-color:var(--cyan)}
+  .core div:nth-child(3){border-color:var(--lime)}
+  .core small{color:var(--muted)}
+
+  /* sections */
+  section{margin-bottom:64px;scroll-margin-top:70px}
+  .sec-head{display:flex;align-items:center;gap:14px;margin-bottom:22px}
+  .num{flex:none;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;
+       font-family:"M PLUS Rounded 1c";font-weight:800;font-size:26px;color:#1a1a1a}
+  .s1 .num{background:var(--pink)} .s2 .num{background:var(--cyan)} .s3 .num{background:var(--lime)}
+  .sec-head h2{font-size:28px}
+  .sec-head p{color:var(--muted);font-size:14px}
+
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px 24px;margin-bottom:16px}
+  .card h3{font-size:19px;margin-bottom:10px;display:flex;align-items:center;gap:10px}
+  .card h3::before{content:"";width:10px;height:22px;border-radius:5px;background:var(--accent,var(--pink))}
+  .s2 .card{--accent:var(--cyan)} .s3 .card{--accent:var(--lime)}
+  .card ul{list-style:none}
+  .card li{position:relative;padding-left:22px;margin:6px 0}
+  .card li::before{content:"";position:absolute;left:4px;top:.75em;width:8px;height:8px;border-radius:50%;background:var(--muted)}
+  .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+  .grid2 .card{margin-bottom:0}
+
+  /* policy choice */
+  .policy{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}
+  .policy div{border-radius:14px;padding:14px 16px;font-weight:700;text-align:center}
+  .policy .safe{background:rgba(62,224,240,.12);border:2px solid var(--cyan)}
+  .policy .go{background:rgba(255,79,163,.12);border:2px solid var(--pink)}
+  .policy span{display:block;font-family:"M PLUS Rounded 1c";font-size:20px}
+
+  .note{color:var(--muted);font-size:14px;margin-top:10px}
+  .fill{display:inline-block;min-width:140px;border-bottom:2px dashed var(--line);color:var(--muted);padding:0 6px}
+
+  /* role box */
+  .roles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:6px}
+  .roles div{background:var(--panel2);border-radius:14px;padding:14px;text-align:center}
+  .roles b{display:block;font-family:"M PLUS Rounded 1c";font-size:18px;color:var(--lime)}
+  .roles small{color:var(--muted)}
+
+  /* call examples */
+  .say{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+  .bubble{border-radius:14px;padding:10px 14px;font-weight:700;display:flex;gap:10px;align-items:baseline}
+  .bubble em{font-style:normal;font-size:12px;padding:2px 8px;border-radius:999px;flex:none}
+  .ok{background:rgba(198,244,50,.1);border:1px solid rgba(198,244,50,.5)}
+  .ok em{background:var(--lime);color:#1a1a1a}
+  .ng{background:rgba(255,79,163,.08);border:1px solid rgba(255,79,163,.4);color:var(--muted)}
+  .ng em{background:var(--pink);color:#1a1a1a}
+
+  /* timeline */
+  .timeline{position:relative;padding-left:28px}
+  .timeline::before{content:"";position:absolute;left:9px;top:8px;bottom:8px;width:3px;background:var(--line);border-radius:2px}
+  .phase{position:relative}
+  .phase::before{content:"";position:absolute;left:-26px;top:26px;width:16px;height:16px;border-radius:50%;
+                 background:var(--bg);border:3px solid var(--cyan)}
+  .label{display:inline-block;font-size:12px;font-weight:700;padding:2px 10px;border-radius:999px;
+         background:var(--panel2);color:var(--cyan);margin-bottom:6px}
+  .ends{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+  .ends div{background:var(--panel2);border-radius:14px;padding:12px 14px}
+  .ends small{display:block;color:var(--muted);font-size:13px}
+  .ends b{font-family:"M PLUS Rounded 1c";font-size:17px}
+  .lose b{color:var(--pink)} .win b{color:var(--cyan)}
+
+  /* checklist */
+  .check label{display:flex;gap:12px;align-items:flex-start;background:var(--panel2);border-radius:14px;
+               padding:14px 16px;margin:8px 0;cursor:pointer}
+  .check input{width:22px;height:22px;accent-color:var(--lime);flex:none;margin-top:3px}
+  .check input:checked + span{color:var(--muted);text-decoration:line-through}
+  .reset{margin-top:6px;background:none;border:1px solid var(--line);color:var(--muted);
+         padding:6px 14px;border-radius:999px;cursor:pointer;font-size:13px}
+  .reset:hover{color:var(--text)}
+
+  /* map board */
+  .s4 .num{background:var(--orange)}
+  .s4 .card{--accent:var(--orange)}
+  .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin-bottom:16px}
+  .steps div{background:var(--panel2);border-radius:12px;padding:10px 12px;font-size:14px}
+  .steps b{color:var(--orange);margin-right:4px}
+  .stage-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+  .stage-tabs button,.btn,.types button{font-family:inherit;background:var(--panel2);border:1px solid var(--line);
+     color:var(--text);padding:6px 12px;border-radius:999px;font-weight:700;font-size:13px;cursor:pointer}
+  .stage-tabs button:hover,.btn:hover,.types button:hover{border-color:var(--muted)}
+  .stage-tabs button.active{background:var(--orange);color:#1a1a1a;border-color:var(--orange)}
+  .stage-tabs .cnt{display:inline-block;margin-left:6px;font-size:11px;opacity:.75}
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+  .toolbar .sp{flex:1}
+  .types{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .types small{color:var(--muted);margin-right:2px}
+  .types button{display:flex;align-items:center;gap:6px}
+  .types button i{width:12px;height:12px;border-radius:50%;display:inline-block}
+  .types button.active{background:var(--text);color:#1a1a1a}
+  #modes button.active{background:var(--orange);border-color:var(--orange)}
+  #map{width:min(1400px,calc(100vw - 32px));position:relative;left:50%;transform:translateX(-50%)}
+  .board{display:flex;flex-direction:column;gap:16px}
+  .mapwrap{position:relative;background:#000;border-radius:14px}
+  .zoomctl{position:absolute;right:10px;top:10px;z-index:5;display:flex;gap:6px;align-items:center}
+  .zoomctl button{font-family:inherit;width:36px;height:36px;border-radius:10px;border:1px solid var(--line);
+     background:rgba(20,18,28,.88);color:var(--text);font-weight:800;font-size:16px;cursor:pointer}
+  .zoomctl button.wide{width:auto;padding:0 10px;font-size:13px}
+  .zoomctl button:hover{border-color:var(--text)}
+  .zoomctl span{background:rgba(20,18,28,.88);border-radius:8px;padding:4px 8px;font-size:12px;font-weight:700;min-width:48px;text-align:center}
+  .zoomhint{position:absolute;left:10px;bottom:10px;z-index:5;background:rgba(20,18,28,.8);color:var(--muted);
+     font-size:12px;padding:3px 10px;border-radius:8px;pointer-events:none}
+  .mapinner{position:relative;transform-origin:0 0;will-change:transform}
+  .mapbox.panning{cursor:grabbing}
+  .board:fullscreen{display:grid;grid-template-columns:1fr 300px;align-items:start;gap:16px;
+     background:var(--bg);padding:16px;overflow:auto}
+  .board:fullscreen .side{grid-template-columns:1fr}
+  .board:fullscreen .mapwrap{background:transparent}
+  .board:fullscreen .mapbox{width:min(100%,calc((100vh - 32px) * 16 / 9));margin:0}
+  .board:fullscreen .zoomctl{right:auto;left:calc(min(100%,calc((100vh - 32px) * 16 / 9)) - 10px);transform:translateX(-100%)}
+  .mapbox{position:relative;background:var(--panel2);border:2px dashed var(--line);border-radius:14px;
+     min-height:340px;overflow:hidden;user-select:none;-webkit-user-select:none}
+  .mapbox.has-img{border-style:solid;min-height:0;cursor:crosshair}
+  .mapbox.over{border-color:var(--orange)}
+  .mapbox img{display:block;width:100%;height:auto;pointer-events:none}
+  .drop{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--muted);padding:20px;line-height:2}
+  .drop b{color:var(--text)}
+  .pin{position:absolute;display:flex;align-items:center;gap:4px;transform-origin:13px 13px;
+     transform:translate(-13px,-13px) scale(var(--iz,1));cursor:grab;touch-action:none}
+  .pin:active{cursor:grabbing}
+  .pin .pd{width:26px;height:26px;flex:none;border-radius:50%;border:2px solid #fff;display:grid;place-items:center;
+     font-size:12px;font-weight:800;color:#1a1a1a;box-shadow:0 2px 6px rgba(0,0,0,.6)}
+  .pin .pl{background:rgba(20,18,28,.88);color:#fff;padding:1px 8px;border-radius:6px;font-size:12px;font-weight:700;white-space:nowrap}
+  .pin .pl:empty{display:none}
+  .pin.sel .pd{outline:3px solid #fff;outline-offset:2px}
+  .side{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+  @media (max-width:700px){.side{grid-template-columns:1fr}}
+  .mapbox{touch-action:none}
+  .box{background:var(--panel2);border-radius:14px;padding:14px}
+  .box h4{font-size:14px;margin-bottom:8px;color:var(--muted)}
+  .box input[type=text]{width:100%;font-family:inherit;font-size:15px;padding:8px 10px;border-radius:10px;
+     border:1px solid var(--line);background:var(--bg);color:var(--text);margin-bottom:8px}
+  .del{color:var(--pink)!important}
+  .plist{list-style:none;max-height:340px;overflow:auto}
+  .plist li{display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:10px;cursor:pointer;font-size:14px}
+  .plist li:hover,.plist li.sel{background:var(--panel)}
+  .plist li i{width:22px;height:22px;flex:none;border-radius:50%;display:grid;place-items:center;font-style:normal;
+     font-size:11px;font-weight:800;color:#1a1a1a}
+  .plist li small{color:var(--muted);font-size:11px;flex:none}
+  .plist .empty{color:var(--muted);font-size:13px;cursor:default}
+  .plist .empty:hover{background:none}
+  .bottombar{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+  .msg{color:var(--orange);font-size:13px}
+  .hidden{display:none}
+
+  /* サイト共通のバー (メニューへ戻る・ログイン中の表示) */
+  .sitebar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;
+    max-width:960px;margin:0 auto;padding:14px 20px 0;font-size:13px}
+  .sitebar a{color:var(--text);text-decoration:none;font-weight:700;padding:6px 14px;border-radius:999px;border:1px solid var(--line)}
+  .sitebar a:hover{background:var(--panel2)}
+  .sitebar .who{color:var(--muted);display:flex;align-items:center;gap:8px}
+  .sitebar .who img{width:24px;height:24px;border-radius:50%}
+
+  footer{text-align:center;color:var(--muted);font-size:13px;padding-top:20px;border-top:1px solid var(--line)}
+
+  @media (max-width:600px){
+    .policy,.ends,.roles{grid-template-columns:1fr}
+  }
+  @media print{
+    body{background:#fff;color:#111}
+    nav,.reset{display:none}
+    .card,.core div{background:#fff;border-color:#bbb}
+  }
+</style>
+</head>
+<body>
+
+<div class="sitebar">
+  <a href="index.html">← メニュー</a>
+  <span class="who" id="who"></span>
+</div>
+
+<div class="wrap">
+  <header>
+    <span class="tag">TEAM PLAYBOOK</span>
+    <h1>IGL・<span>コール</span>・オーダー<br>指南書</h1>
+    <p>試合前・試合中・試合後に「誰が・何を・どう伝えるか」をそろえるためのチーム共通ルール</p>
+  </header>
+</div>
+
+<nav>
+  <ul>
+    <li><a href="#before">1. 試合前</a></li>
+    <li><a href="#during">2. 試合中</a></li>
+    <li><a href="#after">3. 試合後</a></li>
+    <li><a href="#map">4. マップ作戦ボード</a></li>
+  </ul>
+</nav>
+
+<div class="wrap">
+
+  <!-- core rules -->
+  <div class="core">
+    <div><b>方針は最終的にIGLが決める</b><small>迷ったらIGLの方針に戻る</small></div>
+    <div><b>オーダーは全員がする</b><small>気づいた人が声を出す</small></div>
+    <div><b>オーダーには全員で乗る</b><small>バラバラに動くより、全員で同じ動きを</small></div>
+  </div>
+
+  <!-- 1 -->
+  <section id="before" class="s1">
+    <div class="sec-head">
+      <div class="num">1</div>
+      <div><h2>試合前に決めること</h2><p>試合が始まってから考えなくていいように、先に決めておく</p></div>
+    </div>
+
+    <div class="card">
+      <h3>勝ち方の方針を決める</h3>
+      <div class="policy">
+        <div class="safe"><span>いのちだいじに</span>デスを減らして堅実に勝つ</div>
+        <div class="go"><span>ガンガンいこうぜ</span>前に出て攻めて勝つ</div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h3>打開の起点と合図を決める</h3>
+        <ul>
+          <li>どのスペシャルを打開の起点にするか</li>
+          <li>味方が揃うまで待つか</li>
+        </ul>
+        <p class="note">起点スペシャル：<span class="fill">　</span>　合図：<span class="fill">　</span></p>
+      </div>
+
+      <div class="card">
+        <h3>報告する情報を絞る</h3>
+        <ul>
+          <li>敵の位置</li>
+          <li>人数の有利不利</li>
+          <li>敵のスペシャル</li>
+          <li>カウントと残り時間</li>
+        </ul>
+        <p class="note">この4つ以外は基本しゃべらない</p>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h3>場所の呼び方を揃える</h3>
+      <p>同じ場所を全員が同じ名前で呼べるように、ステージごとに呼び方を決めておく。</p>
+      <p class="note">例：自陣 / 中央 / 敵陣、右 / 左、高台 など。決めた呼び方は<a href="#map" style="color:var(--orange)">マップ作戦ボード</a>にピンで立てて共有。</p>
+    </div>
+
+    <div class="card">
+      <h3>メンバーに伝えておく</h3>
+      <div class="roles">
+        <div><b>方針</b>最終的にIGLが決める</div>
+        <div><b>オーダー</b>全員がする</div>
+        <div><b>乗る</b>全員で乗る</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section id="during" class="s2">
+    <div class="sec-head">
+      <div class="num">2</div>
+      <div><h2>試合中</h2><p>コール＝情報を伝える／オーダー＝動きを決める</p></div>
+    </div>
+
+    <div class="card">
+      <h3>コール</h3>
+      <ul>
+        <li>短く、大まかな位置を伝える</li>
+        <li>「○○にやられた」だけで終わらせない</li>
+        <li>やられたらマップを開いて、味方の位置や塗り状況を伝える</li>
+        <li>スペシャルの溜まり具合を伝える（「○○すぐ溜まる」「3割」など）</li>
+      </ul>
+      <div class="say">
+        <div class="bubble ok"><em>OK</em>「右から2人来てる」</div>
+        <div class="bubble ng"><em>NG</em>「○○にやられた」だけで終わり</div>
+        <div class="bubble ok"><em>OK</em>「○○にやられた、マップ見ると左が塗られてる」</div>
+        <div class="bubble ok"><em>OK</em>「○○すぐ溜まる」「○○3割」</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>オーダー</h3>
+      <div class="timeline">
+        <div class="phase">
+          <span class="label">試合開始</span>
+          <ul><li>決めた方針をもう一度伝える</li></ul>
+        </div>
+        <div class="phase" style="margin-top:18px">
+          <span class="label">打開</span>
+          <ul>
+            <li>みんな揃うまでリスクを取らない</li>
+            <li>スペシャルを2つ溜める</li>
+          </ul>
+        </div>
+        <div class="phase" style="margin-top:18px">
+          <span class="label">終盤</span>
+          <ul><li>攻めるか守るかをはっきりさせる</li></ul>
+          <div class="ends">
+            <div class="lose"><small>負けている時</small><b>「スペ間に合わないから<br>みんなで攻める」</b></div>
+            <div class="win"><small>勝っている時</small><b>「引いて守ろう」</b></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h3>それ以外の場面</h3>
+        <p>しゃべりすぎず、自分のプレイに集中する。</p>
+      </div>
+      <div class="card">
+        <h3>作戦がうまくいかないとき</h3>
+        <p>意地にならずに方針を変える。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section id="after" class="s3">
+    <div class="sec-head">
+      <div class="num">3</div>
+      <div><h2>試合後</h2><p>次の試合を良くするための振り返り</p></div>
+    </div>
+
+    <div class="card check">
+      <h3>振り返りチェック</h3>
+      <label><input type="checkbox"><span>1人1つ、直すところを決めた</span></label>
+      <label><input type="checkbox"><span>決めたプランを実行できたか確認した</span></label>
+      <label><input type="checkbox"><span>できなかった場合、次はどうするかを決めた</span></label>
+      <button class="reset" onclick="document.querySelectorAll('.check input').forEach(c=>c.checked=false)">チェックをリセット</button>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section id="map" class="s4">
+    <div class="sec-head">
+      <div class="num">4</div>
+      <div><h2>マップ作戦ボード</h2><p>場所の呼び方・打開ルートをマップに書き込んで話し合う</p></div>
+    </div>
+
+    <div class="card">
+      <div class="steps">
+        <div><b>①</b>ステージを選ぶ</div>
+        <div><b>②</b>ルールを選ぶ（マップは自動で表示）</div>
+        <div><b>③</b>ピンの種類を選んでマップをクリック</div>
+        <div><b>④</b>名前を入れる。ピンはドラッグで移動</div>
+      </div>
+
+      <div class="stage-tabs" id="tabs"></div>
+
+      <div class="toolbar">
+        <div class="types" id="modes"><small>ルール：</small></div>
+      </div>
+
+      <div class="toolbar">
+        <div class="types" id="types"><small>ピン：</small></div>
+        <span class="sp"></span>
+        <button class="btn hidden" id="resetImgBtn">ネットのマップに戻す</button>
+        <button class="btn" id="imgBtn">自分の画像に差し替え</button>
+        <button class="btn" id="pngBtn">PNGで保存</button>
+        <input type="file" id="imgFile" accept="image/*" class="hidden">
+      </div>
+
+      <div class="board" id="board">
+        <div class="mapwrap" id="mapwrap">
+          <div class="mapbox" id="mapbox"></div>
+          <div class="zoomctl">
+            <button id="zoomOut" title="縮小">−</button>
+            <span id="zoomLabel">100%</span>
+            <button id="zoomIn" title="拡大">＋</button>
+            <button class="wide" id="zoomReset">全体</button>
+            <button class="wide" id="fullBtn">全画面</button>
+          </div>
+          <div class="zoomhint">ホイールでズーム／ドラッグで移動／クリックでピン</div>
+        </div>
+        <div class="side">
+          <div class="box" id="editor"></div>
+          <div class="box">
+            <h4>このステージのピン一覧</h4>
+            <ul class="plist" id="plist"></ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="bottombar">
+        <button class="btn" id="exportBtn">全ステージを書き出し</button>
+        <button class="btn" id="importBtn">ファイルから読み込み</button>
+        <input type="file" id="importFile" accept=".json,application/json" class="hidden">
+        <button class="btn del" id="clearBtn">このステージをリセット</button>
+        <span class="msg" id="msg"></span>
+      </div>
+      <p class="note">マップ画像はInkipedia（splatoonwiki.org）の画像をネットから直接表示しています（© Nintendo）。表示にはネット接続が必要です。アップデートでステージが変わった場合は「自分の画像に差し替え」からスクショに差し替えられます（ドラッグ／Ctrl+Vも可）。</p>
+      <p class="note">ピンと画像はこのブラウザに自動保存されます。チームで共有するときは「全ステージを書き出し」でできたファイルを送り、受け取った人が「ファイルから読み込み」をします。Discordに貼るなら「PNGで保存」が便利です。</p>
+    </div>
+  </section>
+
+  <footer>方針は最終的にIGLが決める／オーダーは全員で出して、全員で乗る</footer>
+</div>
+
+<script>
+(function(){
+  const STAGES=[
+    ["yunohana","ユノハナ大渓谷"],["mahimahi","マヒマヒリゾート&スパ"],["nampla","ナンプラー遺跡"],
+    ["zatou","ザトウマーケット"],["kombu","コンブトラック"],["ohyo","オヒョウ海運"],
+    ["amabi","海女美術大学"],["sumeshi","スメーシーワールド"]
+  ];
+  const TYPES={
+    name:{label:"呼び方",color:"#c6f432"},
+    dakai:{label:"打開ルート",color:"#3ee0f0"},
+    danger:{label:"敵注意",color:"#ff4fa3"},
+    memo:{label:"メモ",color:"#ff9a3c"}
+  };
+  const MODES=[["tw","ナワバリ"],["sz","エリア"],["tc","ヤグラ"],["rm","ホコ"],["cb","アサリ"]];
+  const BASE="https://cdn.wikimg.net/en/splatoonwiki/images/";
+  const MAPS={
+    yunohana:{tw:"9/99/S3_Map_Scorch_Gorge_Turf_War_8.0.jpg",sz:"9/98/S3_Map_Scorch_Gorge_Splat_Zones_8.0.jpg",tc:"f/f5/S3_Map_Scorch_Gorge_Tower_Control_8.0.jpg",rm:"8/83/S3_Map_Scorch_Gorge_Rainmaker_8.0.jpg",cb:"6/6b/S3_Map_Scorch_Gorge_Clam_Blitz_8.0.jpg"},
+    mahimahi:{tw:"5/5b/S3_Map_Mahi-Mahi_Resort_Turf_War_5.1.jpg",sz:"0/04/S3_Map_Mahi-Mahi_Resort_Splat_Zones_5.1.jpg",tc:"4/45/S3_Map_Mahi-Mahi_Resort_Tower_Control_5.1.jpg",rm:"4/4c/S3_Map_Mahi-Mahi_Resort_Rainmaker_5.1.jpg",cb:"c/c5/S3_Map_Mahi-Mahi_Resort_Clam_Blitz_5.1.jpg"},
+    nampla:{tw:"f/f2/S3_Map_Um%27ami_Ruins_Turf_War.jpg",sz:"f/f9/S3_Map_Um%27ami_Ruins_Splat_Zones.jpg",tc:"0/0f/S3_Map_Um%27ami_Ruins_Tower_Control.jpg",rm:"f/f4/S3_Map_Um%27ami_Ruins_Rainmaker.jpg",cb:"0/06/S3_Map_Um%27ami_Ruins_Clam_Blitz.jpg"},
+    zatou:{tw:"5/5b/S3_Map_MakoMart_Turf_War_3.0.jpg",sz:"6/60/S3_Map_MakoMart_Splat_Zones_3.0.jpg",tc:"a/a3/S3_Map_MakoMart_Tower_Control_3.0.jpg",rm:"3/30/S3_Map_Mako_Mart_Rainmaker.jpg",cb:"d/d9/S3_Map_MakoMart_Clam_Blitz_3.0.jpg"},
+    kombu:{tw:"6/67/S3_Map_Humpback_Pumptrack_Turf_War.jpg",sz:"1/12/S3_Map_Humpback_Pumptrack_Splat_Zones.jpg",tc:"7/76/S3_Map_Humpback_Pumptrack_Tower_Control.jpg",rm:"d/d4/S3_Map_Humpback_Pumptrack_Rainmaker.jpg",cb:"8/81/S3_Map_Humpback_Pumptrack_Clam_Blitz.jpg"},
+    ohyo:{tw:"1/1e/S3_Map_Shipshape_Cargo_Co_Turf_War.jpg",sz:"1/12/S3_Map_Shipshape_Cargo_Co_Splat_Zones.jpg",tc:"8/88/S3_Map_Shipshape_Cargo_Co_Tower_Control.jpg",rm:"a/a5/S3_Map_Shipshape_Cargo_Co_Rainmaker.jpg",cb:"f/f6/S3_Map_Shipshape_Cargo_Co_Clam_Blitz.jpg"},
+    amabi:{tw:"1/1b/S3_Map_Inkblot_Art_Academy_Turf_War.jpg",sz:"b/bc/S3_Map_Inkblot_Art_Academy_Splat_Zones.jpg",tc:"c/c7/S3_Map_Inkblot_Art_Academy_Tower_Control.jpg",rm:"6/67/S3_Map_Inkblot_Art_Academy_Rainmaker.jpg",cb:"8/87/S3_Map_Inkblot_Art_Academy_Clam_Blitz.jpg"},
+    sumeshi:{tw:"9/96/S3_Map_Wahoo_World_Turf_War_3.0.jpg",sz:"a/a2/S3_Map_Wahoo_World_Splat_Zones_3.0.jpg",tc:"d/d6/S3_Map_Wahoo_World_Tower_Control.jpg",rm:"5/57/S3_Map_Wahoo_World_Rainmaker.jpg",cb:"2/24/S3_Map_Wahoo_World_Clam_Blitz_3.0.jpg"}
+  };
+  const KEY="igl-mapboard-v1";
+  const $=id=>document.getElementById(id);
+  const mapbox=$("mapbox");
+
+  function blank(){const s={};STAGES.forEach(([id])=>s[id]={img:null,pins:[]});return {mode:"tw",stages:s};}
+  function normalize(d){
+    const b=blank();
+    if(d&&MODES.some(m=>m[0]===d.mode))b.mode=d.mode;
+    if(d&&d.stages){for(const id in b.stages){const s=d.stages[id];
+      if(s){b.stages[id]={img:typeof s.img==="string"?s.img:null,
+        pins:Array.isArray(s.pins)?s.pins.filter(p=>p&&isFinite(p.x)&&isFinite(p.y)).map(p=>({
+          id:p.id||uid(),x:+p.x,y:+p.y,type:TYPES[p.type]?p.type:"memo",label:String(p.label||"")})):[]};}}}
+    return b;
+  }
+  function uid(){return Math.random().toString(36).slice(2,9);}
+  function load(){try{return normalize(JSON.parse(localStorage.getItem(KEY)));}catch(e){return blank();}}
+  function save(){
+    try{localStorage.setItem(KEY,JSON.stringify(state));msg("");}
+    catch(e){msg("ブラウザの保存容量がいっぱいです。「全ステージを書き出し」でファイルに保存してください。");}
+  }
+  function msg(t){$("msg").textContent=t;}
+
+  let state=load(), cur=STAGES[0][0], curType="name", sel=null;
+  const stage=()=>state.stages[cur];
+  const stageName=()=>STAGES.find(s=>s[0]===cur)[1];
+  const selPin=()=>stage().pins.find(p=>p.id===sel);
+  const isCustom=()=>!!stage().img;
+  const imgSrc=()=>stage().img||BASE+MAPS[cur][state.mode];
+  function renderModes(){
+    const t=$("modes");t.querySelectorAll("button").forEach(b=>b.remove());
+    MODES.forEach(([k,n])=>{
+      const b=document.createElement("button");b.textContent=n;
+      if(k===state.mode)b.className="active";
+      b.onclick=()=>{state.mode=k;save();renderAll();};
+      t.appendChild(b);
+    });
+    t.style.opacity=isCustom()?".4":"1";
+    $("resetImgBtn").classList.toggle("hidden",!isCustom());
+  }
+  const clamp=v=>Math.max(0,Math.min(100,v));
+
+  /* ---------- render ---------- */
+  function renderTabs(){
+    const t=$("tabs");t.innerHTML="";
+    STAGES.forEach(([id,name])=>{
+      const b=document.createElement("button");
+      b.textContent=name;
+      const n=state.stages[id].pins.length;
+      if(n){const c=document.createElement("span");c.className="cnt";c.textContent=n;b.appendChild(c);}
+      if(id===cur)b.className="active";
+      b.onclick=()=>{cur=id;sel=null;view.z=1;view.x=0;view.y=0;renderAll();};
+      t.appendChild(b);
+    });
+  }
+  function renderTypes(){
+    const t=$("types");t.querySelectorAll("button").forEach(b=>b.remove());
+    for(const k in TYPES){
+      const b=document.createElement("button");
+      const i=document.createElement("i");i.style.background=TYPES[k].color;
+      b.appendChild(i);b.appendChild(document.createTextNode(TYPES[k].label));
+      if(k===curType)b.className="active";
+      b.onclick=()=>{curType=k;const p=selPin();if(p){p.type=k;save();}renderAll();};
+      t.appendChild(b);
+    }
+  }
+  function pinEl(p,i){
+    const el=document.createElement("div");
+    el.className="pin"+(p.id===sel?" sel":"");
+    el.style.left=p.x+"%";el.style.top=p.y+"%";
+    const d=document.createElement("div");d.className="pd";d.style.background=TYPES[p.type].color;d.textContent=i+1;
+    const l=document.createElement("div");l.className="pl";l.textContent=p.label;
+    el.appendChild(d);el.appendChild(l);
+    el.addEventListener("pointerdown",e=>{
+      e.stopPropagation();e.preventDefault();
+      sel=p.id;curType=p.type;
+      mapbox.querySelectorAll(".pin").forEach(x=>x.classList.remove("sel"));el.classList.add("sel");
+      const rect=mapbox.querySelector("img").getBoundingClientRect();
+      const sx=e.clientX,sy=e.clientY;let moved=false;
+      el.setPointerCapture(e.pointerId);
+      const move=ev=>{
+        if(Math.abs(ev.clientX-sx)+Math.abs(ev.clientY-sy)>3)moved=true;
+        if(moved){p.x=clamp((ev.clientX-rect.left)/rect.width*100);p.y=clamp((ev.clientY-rect.top)/rect.height*100);
+          el.style.left=p.x+"%";el.style.top=p.y+"%";}
+      };
+      const up=()=>{el.removeEventListener("pointermove",move);el.removeEventListener("pointerup",up);
+        if(moved)save();renderAll();};
+      el.addEventListener("pointermove",move);el.addEventListener("pointerup",up);
+    });
+    el.addEventListener("click",e=>e.stopPropagation());
+    return el;
+  }
+  function renderMap(){
+    const st=stage();mapbox.innerHTML="";
+    mapbox.classList.add("has-img");
+    const img=new Image();
+    img.alt=stageName();
+    img.onerror=()=>{
+      mapbox.classList.remove("has-img");mapbox.innerHTML="";
+      const d=document.createElement("div");d.className="drop";
+      d.innerHTML='<div><b></b> のマップを読み込めませんでした<br>アプリのプレビュー画面では表示できないことがあります。<b>ファイルをダウンロードしてChromeなどのブラウザで開いて</b>ください。<br>インターネット接続も確認してください。スクショを<b>ドラッグ</b>／<b>Ctrl+V</b>で貼り付けることもできます。<br><button class="btn">画像を選ぶ</button></div>';
+      d.querySelector("b").textContent=stageName();
+      d.querySelector("button").onclick=()=>$("imgFile").click();
+      mapbox.appendChild(d);
+    };
+    const inner=document.createElement("div");inner.className="mapinner";
+    img.onload=()=>applyView();
+    img.src=imgSrc();inner.appendChild(img);
+    st.pins.forEach((p,i)=>inner.appendChild(pinEl(p,i)));
+    mapbox.appendChild(inner);
+    applyView();
+  }
+
+  /* ---------- zoom & pan ---------- */
+  const view={z:1,x:0,y:0};
+  const ZMIN=1,ZMAX=5;
+  function applyView(){
+    const W=mapbox.clientWidth,H=mapbox.clientHeight;
+    view.z=Math.max(ZMIN,Math.min(ZMAX,view.z));
+    view.x=Math.min(0,Math.max(W-W*view.z,view.x));
+    view.y=Math.min(0,Math.max(H-H*view.z,view.y));
+    const inner=mapbox.querySelector(".mapinner");
+    if(inner)inner.style.transform=`translate(${view.x}px,${view.y}px) scale(${view.z})`;
+    mapbox.style.setProperty("--iz",1/view.z);
+    $("zoomLabel").textContent=Math.round(view.z*100)+"%";
+  }
+  function zoomAt(cx,cy,nz){
+    const r=mapbox.getBoundingClientRect();
+    const px=cx-r.left,py=cy-r.top;
+    nz=Math.max(ZMIN,Math.min(ZMAX,nz));
+    const ix=(px-view.x)/view.z,iy=(py-view.y)/view.z;
+    view.x=px-ix*nz;view.y=py-iy*nz;view.z=nz;applyView();
+  }
+  function zoomCenter(f){const r=mapbox.getBoundingClientRect();zoomAt(r.left+r.width/2,r.top+r.height/2,view.z*f);}
+  function resetView(){view.z=1;view.x=0;view.y=0;applyView();}
+  mapbox.addEventListener("wheel",e=>{
+    if(!mapbox.querySelector(".mapinner"))return;
+    if(view.z<=ZMIN&&e.deltaY>0)return;
+    e.preventDefault();zoomAt(e.clientX,e.clientY,view.z*(e.deltaY<0?1.2:1/1.2));
+  },{passive:false});
+  $("zoomIn").onclick=()=>zoomCenter(1.4);
+  $("zoomOut").onclick=()=>zoomCenter(1/1.4);
+  $("zoomReset").onclick=resetView;
+  $("fullBtn").onclick=()=>{
+    const b=$("board");
+    if(document.fullscreenElement)document.exitFullscreen();
+    else if(b.requestFullscreen)b.requestFullscreen().catch(()=>msg("全画面にできませんでした。"));
+  };
+  document.addEventListener("fullscreenchange",()=>{
+    $("fullBtn").textContent=document.fullscreenElement?"全画面を終了":"全画面";
+    setTimeout(resetView,50);
+  });
+  window.addEventListener("resize",()=>applyView());
+  function renderEditor(){
+    const ed=$("editor");ed.innerHTML="";
+    const p=selPin();
+    const h=document.createElement("h4");
+    if(!p){h.textContent="ピンを選ぶと編集できます";ed.appendChild(h);
+      const s=document.createElement("p");s.className="note";s.style.marginTop="0";
+      s.textContent="マップをクリックすると、選んでいる種類のピンが立ちます。ピンはルールを切り替えても残ります。";
+      ed.appendChild(s);return;}
+    const idx=stage().pins.indexOf(p)+1;
+    h.textContent="ピン "+idx+"（"+TYPES[p.type].label+"）";ed.appendChild(h);
+    const inp=document.createElement("input");inp.type="text";inp.placeholder="例：右高台、打開ルート左";inp.value=p.label;
+    inp.oninput=()=>{p.label=inp.value;save();
+      const pins=mapbox.querySelectorAll(".pin .pl");if(pins[idx-1])pins[idx-1].textContent=p.label;renderList();};
+    inp.onkeydown=e=>{if(e.key==="Enter")inp.blur();};
+    ed.appendChild(inp);
+    const del=document.createElement("button");del.className="btn del";del.textContent="このピンを削除";
+    del.onclick=removeSel;ed.appendChild(del);
+    return inp;
+  }
+  function renderList(){
+    const ul=$("plist");ul.innerHTML="";
+    const pins=stage().pins;
+    if(!pins.length){const li=document.createElement("li");li.className="empty";li.textContent="まだピンがありません";ul.appendChild(li);return;}
+    pins.forEach((p,i)=>{
+      const li=document.createElement("li");if(p.id===sel)li.className="sel";
+      const n=document.createElement("i");n.style.background=TYPES[p.type].color;n.textContent=i+1;
+      const t=document.createElement("span");t.style.flex="1";t.textContent=p.label||"（名前なし）";
+      const s=document.createElement("small");s.textContent=TYPES[p.type].label;
+      li.append(n,t,s);
+      li.onclick=()=>{sel=p.id;curType=p.type;renderAll();};
+      ul.appendChild(li);
+    });
+  }
+  function renderAll(){renderTabs();renderModes();renderTypes();renderMap();renderList();return renderEditor();}
+
+  /* ---------- actions ---------- */
+  function removeSel(){const st=stage();st.pins=st.pins.filter(p=>p.id!==sel);sel=null;save();renderAll();}
+
+  mapbox.addEventListener("pointerdown",e=>{
+    const img=mapbox.querySelector(".mapinner img");if(!img||e.button>0)return;
+    const sx=e.clientX,sy=e.clientY,vx=view.x,vy=view.y;let moved=false;
+    mapbox.setPointerCapture(e.pointerId);
+    const move=ev=>{
+      if(!moved&&Math.abs(ev.clientX-sx)+Math.abs(ev.clientY-sy)>5){moved=true;mapbox.classList.add("panning");}
+      if(moved){view.x=vx+ev.clientX-sx;view.y=vy+ev.clientY-sy;applyView();}
+    };
+    const up=ev=>{
+      mapbox.removeEventListener("pointermove",move);mapbox.removeEventListener("pointerup",up);
+      mapbox.removeEventListener("pointercancel",up);mapbox.classList.remove("panning");
+      if(moved||ev.type==="pointercancel")return;
+      const r=img.getBoundingClientRect();
+      const p={id:uid(),x:clamp((ev.clientX-r.left)/r.width*100),y:clamp((ev.clientY-r.top)/r.height*100),type:curType,label:""};
+      stage().pins.push(p);sel=p.id;save();
+      const inp=renderAll();if(inp)inp.focus({preventScroll:true});
+    };
+    mapbox.addEventListener("pointermove",move);mapbox.addEventListener("pointerup",up);
+    mapbox.addEventListener("pointercancel",up);
+  });
+
+  function setImage(file){
+    if(!file||!file.type||!file.type.startsWith("image/"))return;
+    const r=new FileReader();
+    r.onload=()=>{const im=new Image();im.onload=()=>{
+      const sc=Math.min(1,1400/Math.max(im.width,im.height));
+      const c=document.createElement("canvas");c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);
+      c.getContext("2d").drawImage(im,0,0,c.width,c.height);
+      stage().img=c.toDataURL("image/jpeg",0.85);save();renderAll();
+    };im.src=r.result;};
+    r.readAsDataURL(file);
+  }
+  $("imgBtn").onclick=()=>$("imgFile").click();
+  $("imgFile").onchange=e=>{setImage(e.target.files[0]);e.target.value="";};
+  mapbox.addEventListener("dragover",e=>{e.preventDefault();mapbox.classList.add("over");});
+  mapbox.addEventListener("dragleave",()=>mapbox.classList.remove("over"));
+  mapbox.addEventListener("drop",e=>{e.preventDefault();mapbox.classList.remove("over");setImage(e.dataTransfer.files[0]);});
+  window.addEventListener("paste",e=>{
+    const a=document.activeElement;if(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA"))return;
+    const r=$("map").getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)return;
+    const item=[...(e.clipboardData||{}).items||[]].find(i=>i.type.startsWith("image/"));
+    if(item){e.preventDefault();setImage(item.getAsFile());}
+  });
+  document.addEventListener("keydown",e=>{
+    const a=document.activeElement;if(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA"))return;
+    if((e.key==="Delete"||e.key==="Backspace")&&sel){e.preventDefault();removeSel();}
+    if(e.key==="Escape"&&sel){sel=null;renderAll();}
+  });
+
+  function download(blob,name){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
+
+  $("pngBtn").onclick=()=>{
+    const st=stage();
+    const im=new Image();if(!st.img)im.crossOrigin="anonymous";
+    im.onerror=()=>msg("マップ画像を読み込めなかったため、PNGを作れませんでした。");
+    im.onload=()=>{
+      const c=document.createElement("canvas");c.width=im.width;c.height=im.height;
+      const g=c.getContext("2d");g.drawImage(im,0,0);
+      const R=Math.max(12,Math.round(c.width/70)),fs=Math.round(R*0.95);
+      st.pins.forEach((p,i)=>{
+        const x=p.x/100*c.width,y=p.y/100*c.height;
+        g.beginPath();g.arc(x,y,R,0,Math.PI*2);g.fillStyle=TYPES[p.type].color;g.fill();
+        g.lineWidth=Math.max(2,R/6);g.strokeStyle="#fff";g.stroke();
+        g.fillStyle="#1a1a1a";g.font="bold "+fs+"px sans-serif";g.textAlign="center";g.textBaseline="middle";
+        g.fillText(String(i+1),x,y+1);
+        if(p.label){
+          g.font="bold "+fs+"px sans-serif";g.textAlign="left";
+          const w=g.measureText(p.label).width,pad=fs*0.4,lx=x+R+4,h=fs*1.5;
+          g.fillStyle="rgba(20,18,28,.88)";g.fillRect(lx,y-h/2,w+pad*2,h);
+          g.fillStyle="#fff";g.fillText(p.label,lx+pad,y+1);
+        }
+      });
+      const mn=st.img?"":"_"+MODES.find(m=>m[0]===state.mode)[1];
+      try{c.toBlob(b=>download(b,stageName()+mn+".png"),"image/png");}
+      catch(e){msg("このマップ画像はPNGに保存できませんでした。");}
+    };im.src=imgSrc();
+  };
+
+  $("exportBtn").onclick=()=>download(new Blob([JSON.stringify(state)],{type:"application/json"}),"マップ作戦ボード.json");
+  $("importBtn").onclick=()=>$("importFile").click();
+  $("importFile").onchange=e=>{
+    const f=e.target.files[0];e.target.value="";if(!f)return;
+    const r=new FileReader();
+    r.onload=()=>{try{
+      const d=JSON.parse(r.result);if(!d||!d.stages)throw 0;
+      if(!confirm("今のボードの内容を、読み込んだファイルの内容で置き換えます。よろしいですか？"))return;
+      state=normalize(d);sel=null;save();renderAll();msg("読み込みました。");
+    }catch(err){msg("このファイルは読み込めませんでした。");}};
+    r.readAsText(f);
+  };
+  $("resetImgBtn").onclick=()=>{stage().img=null;save();renderAll();};
+  $("clearBtn").onclick=()=>{
+    if(!confirm(stageName()+" のピン（と差し替えた画像）をすべて消します。よろしいですか？"))return;
+    state.stages[cur]={img:null,pins:[]};sel=null;save();renderAll();
+  };
+
+  renderAll();
+})();
+
+// ログイン中の Discord ユーザーを表示
+fetch('/api/auth/me',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{
+  if(!d||!d.user)return;
+  const who=document.getElementById('who');
+  if(d.user.avatar){const im=document.createElement('img');im.alt='';
+    im.src='https://cdn.discordapp.com/avatars/'+encodeURIComponent(d.user.id)+'/'+encodeURIComponent(d.user.avatar)+'.png?size=64';who.appendChild(im);}
+  who.appendChild(document.createTextNode(d.user.name+' でログイン中'));
+  const a=document.createElement('a');a.href='/api/auth/logout';a.textContent='ログアウト';who.appendChild(a);
+}).catch(()=>{});
+</script>
+
+</body>
+</html>

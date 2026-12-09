@@ -48,3 +48,33 @@ export default tseslint.config({
   },
 })
 ```
+
+## IGL指南書（Discordログイン）の設定
+
+`igl.html` は、指定した Discord サーバーで指定したロールを持つ人だけが見られます。
+ほかのページはログインなしで誰でも見られます。
+
+### Discord 側
+
+1. [Discord Developer Portal](https://discord.com/developers/applications) でアプリを作る
+2. 「OAuth2」で Client ID と Client Secret を控える
+3. 「OAuth2 → Redirects」に `https://<サイトのドメイン>/api/auth/callback` を追加する
+
+### Netlify の環境変数
+
+| 名前 | 中身 |
+|---|---|
+| `DISCORD_CLIENT_ID` | Discord アプリの Client ID |
+| `DISCORD_CLIENT_SECRET` | Discord アプリの Client Secret |
+| `SESSION_SECRET` | ログイン状態の署名に使う、長いランダムな文字列 |
+| `DISCORD_GUILD_ID` | 指南書を見せたいサーバーのID |
+| `DISCORD_ROLE_IDS` | 指南書を見られるロールのID（複数ならカンマ区切り） |
+
+どれかが未設定の間は、誰も指南書を見られません。
+サーバーIDやロールIDは、Discord の「設定 → 詳細設定 → 開発者モード」をオンにすると右クリックでコピーできます。
+
+### 仕組み
+
+- `netlify/functions/auth.mjs` … Discord ログイン（`/api/auth/login`, `/callback`, `/logout`, `/me`）
+- `netlify/edge-functions/igl-guard.js` … `igl.html` を返す前にログインを確認する
+- `netlify/lib/session.mjs` … ログイン状態の Cookie（署名付き）と設定の読み込み
