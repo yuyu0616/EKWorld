@@ -2,16 +2,18 @@
  * Discord ログイン (Netlify Functions)
  *
  *   GET /api/auth/login?next=/igl.html  → Discord のログイン画面へ
- *   GET /api/auth/callback              → Discord から戻ってきたところ。メンバーか確認してログイン状態を保存
+ *   GET /api/auth/callback              → Discord から戻ってきたところ。ロールを確認してログイン状態を保存
  *   GET /api/auth/logout                → ログアウト
  *   GET /api/auth/me                    → ログイン中のユーザー ({ user } / 401)
  *
- * 設定 (環境変数) は netlify/lib/session.mjs の説明を参照。
+ * 指南書を見られるのは「設定したサーバーで、設定したロールのどれかを持つ人」だけ。
+ * 設定は管理者画面 (admin.html) から変更する (netlify/lib/config.mjs)。
  */
 import {
     SESSION_COOKIE, STATE_COOKIE, SESSION_DAYS,
-    env, idList, sign, verify, readCookie, cookieHeader, currentUser, safeNext
+    sign, verify, readCookie, cookieHeader, safeNext, randomToken, redirectUri
 } from '../lib/session.mjs';
+import { loadDiscordConfig, missingSettings, sessionSecret } from '../lib/config.mjs';
 
 const DISCORD_API = 'https://discord.com/api/v10';
 
@@ -40,52 +42,31 @@ ${retry ? '<a class="btn" style="text-decoration:none;background-color:#5865F2" 
     return new Response(html, { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', ...headers } });
 }
 
-function missingConfig() {
-    const needed = ['DISCORD_CLIENT_ID', 'DISCORD_CLIENT_SECRET', 'SESSION_SECRET', 'DISCORD_GUILD_ID'];
-    const missing = needed.filter(k => !env(k));
-    if (idList('DISCORD_ROLE_IDS').length === 0) missing.push('DISCORD_ROLE_IDS');
-    return missing;
-}
-
-function redirectUri(req) {
-    return env('DISCORD_REDIRECT_URI') || `${new URL(req.url).origin}/api/auth/callback`;
-}
-
-function randomState() {
-    const bytes = crypto.getRandomValues(new Uint8Array(24));
-    return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+function notReady(cfg) {
+    return messagePage('準備中です', `ログインの設定がまだ終わっていません（未設定: ${missingSettings(cfg).join('、')}）。サイトの管理者に連絡してください。`, { status: 503 });
 }
 
 async function discordGet(path, token) {
     return fetch(`${DISCORD_API}${path}`, { headers: { Authorization: `Bearer ${token}` } });
 }
 
-/**
- * 見てよい人か判定する
- *   DISCORD_GUILD_ID のサーバーのメンバーで、DISCORD_ROLE_IDS のロールのどれかを持っている → OK
- *   それ以外 → NG
- */
-async function checkAccess(user, token) {
-    const guildId = env('DISCORD_GUILD_ID');
-    const roles = idList('DISCORD_ROLE_IDS');
-    if (!guildId || roles.length === 0) return { ok: false, reason: 'not_configured' };
-    const res = await discordGet(`/users/@me/guilds/${encodeURIComponent(guildId)}/member`, token);
+// 設定したサーバーのメンバーで、設定したロールのどれかを持っているか
+async function checkAccess(cfg, token) {
+    const res = await discordGet(`/users/@me/guilds/${encodeURIComponent(cfg.guildId)}/member`, token);
     if (!res.ok) return { ok: false, reason: 'not_member' };
     const member = await res.json();
-    if (!(member.roles || []).some(r => roles.includes(r))) return { ok: false, reason: 'no_role' };
+    if (!(member.roles || []).some(r => cfg.roleIds.includes(r))) return { ok: false, reason: 'no_role' };
     return { ok: true, nick: member.nick || null };
 }
 
 async function login(req) {
-    const missing = missingConfig();
-    if (missing.length) {
-        return messagePage('準備中です', `ログインの設定がまだ終わっていません（未設定: ${missing.join(', ')}）。サイトの管理者に連絡してください。`, { status: 503 });
-    }
+    const cfg = await loadDiscordConfig();
+    if (missingSettings(cfg).length) return notReady(cfg);
     const url = new URL(req.url);
     const next = safeNext(url.searchParams.get('next') || '/igl.html');
-    const state = randomState();
+    const state = randomToken(24);
     const params = new URLSearchParams({
-        client_id: env('DISCORD_CLIENT_ID'),
+        client_id: cfg.clientId,
         response_type: 'code',
         redirect_uri: redirectUri(req),
         scope: 'identify guilds.members.read',
@@ -93,7 +74,7 @@ async function login(req) {
     });
     // 「別のアカウントでログイン」のときは、Discord の確認画面を必ず出す
     if (url.searchParams.get('prompt')) params.set('prompt', 'consent');
-    const stateToken = await sign({ state, next, exp: Date.now() + 10 * 60 * 1000 }, env('SESSION_SECRET'));
+    const stateToken = await sign({ state, next, exp: Date.now() + 10 * 60 * 1000 }, await sessionSecret());
     return redirect(`https://discord.com/oauth2/authorize?${params}`, [
         cookieHeader(STATE_COOKIE, stateToken, { maxAge: 600, secure: url.protocol === 'https:' })
     ]);
@@ -103,13 +84,15 @@ async function callback(req) {
     const url = new URL(req.url);
     const secure = url.protocol === 'https:';
     const clearState = cookieHeader(STATE_COOKIE, '', { maxAge: 0, secure });
-    if (missingConfig().length) return messagePage('準備中です', 'ログインの設定がまだ終わっていません。', { status: 503 });
+    const cfg = await loadDiscordConfig();
+    if (missingSettings(cfg).length) return notReady(cfg);
+    const secret = await sessionSecret();
 
     if (url.searchParams.get('error')) {
         return messagePage('ログインできませんでした', 'Discord でのログインがキャンセルされました。', { retry: true, status: 401 });
     }
     // ログインを始めたブラウザと同じか確認する (なりすまし対策)
-    const saved = await verify(readCookie(req, STATE_COOKIE), env('SESSION_SECRET'));
+    const saved = await verify(readCookie(req, STATE_COOKIE), secret);
     const code = url.searchParams.get('code');
     if (!saved || !code || saved.state !== url.searchParams.get('state')) {
         return messagePage('ログインできませんでした', 'ログインの有効期限が切れたか、正しくない手順でアクセスされました。もう一度お試しください。', { retry: true, status: 400 });
@@ -120,8 +103,8 @@ async function callback(req) {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams({
-            client_id: env('DISCORD_CLIENT_ID'),
-            client_secret: env('DISCORD_CLIENT_SECRET'),
+            client_id: cfg.clientId,
+            client_secret: cfg.clientSecret,
             grant_type: 'authorization_code',
             code,
             redirect_uri: redirectUri(req)
@@ -129,7 +112,7 @@ async function callback(req) {
     });
     if (!tokenRes.ok) {
         console.error('Discord token error', tokenRes.status, await tokenRes.text());
-        return messagePage('ログインできませんでした', 'Discord との通信に失敗しました。時間をおいてもう一度お試しください。', { retry: true, status: 502 });
+        return messagePage('ログインできませんでした', 'Discord との通信に失敗しました。管理者画面の Client ID・Client Secret・リダイレクトURL の設定を確認してください。', { retry: true, status: 502 });
     }
     const { access_token: token } = await tokenRes.json();
 
@@ -137,7 +120,7 @@ async function callback(req) {
     if (!userRes.ok) return messagePage('ログインできませんでした', 'Discord のユーザー情報を取得できませんでした。', { retry: true, status: 502 });
     const user = await userRes.json();
 
-    const access = await checkAccess(user, token);
+    const access = await checkAccess(cfg, token);
     if (!access.ok) {
         const why = access.reason === 'no_role'
             ? 'このページを見るためのロールがありません。'
@@ -151,8 +134,9 @@ async function callback(req) {
         id: user.id,
         name: access.nick || user.global_name || user.username,
         avatar: user.avatar || null,
+        v: cfg.version,
         exp: Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000
-    }, env('SESSION_SECRET'));
+    }, secret);
     return redirect(saved.next, [
         clearState,
         cookieHeader(SESSION_COOKIE, session, { maxAge: SESSION_DAYS * 24 * 60 * 60, secure })
@@ -164,10 +148,14 @@ function logout(req) {
     return redirect('/', [cookieHeader(SESSION_COOKIE, '', { maxAge: 0, secure })]);
 }
 
+// ログイン中のユーザー。管理者画面で設定を保存したあとの古いログインは無効にする
 async function me(req) {
-    const user = await currentUser(req);
     const headers = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
-    if (!user) return new Response(JSON.stringify({ user: null }), { status: 401, headers });
+    const user = await verify(readCookie(req, SESSION_COOKIE), await sessionSecret());
+    const cfg = user ? await loadDiscordConfig() : null;
+    if (!user || (user.v || 0) !== cfg.version || missingSettings(cfg).length) {
+        return new Response(JSON.stringify({ user: null }), { status: 401, headers });
+    }
     return new Response(JSON.stringify({ user: { id: user.id, name: user.name, avatar: user.avatar } }), { headers });
 }
 

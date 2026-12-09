@@ -5,7 +5,18 @@
  * ページを返さずに Discord ログインへ回します。
  * JavaScript で隠すのと違い、URL を直接開いても中身は読めません。
  */
-import { currentUser } from '../lib/session.mjs';
+
+// ログイン中か (ロールの条件を満たしてログインした人か) を、ログイン用の関数に確かめる
+async function isLoggedIn(req, origin) {
+    const cookie = req.headers.get('cookie');
+    if (!cookie || !cookie.includes('ek_session=')) return false;
+    try {
+        const res = await fetch(`${origin}/api/auth/me`, { headers: { cookie } });
+        return res.ok;
+    } catch {
+        return false;
+    }
+}
 
 // /igl, /igl.html, /IGL.html などの書き方の違いもまとめて守る
 const PROTECTED = /^\/igl(\.html?)?\/?$/i;
@@ -21,8 +32,7 @@ export default async (req, context) => {
     const url = new URL(req.url);
     if (!isProtected(url.pathname)) return context.next();
 
-    const user = await currentUser(req);
-    if (!user) {
+    if (!(await isLoggedIn(req, url.origin))) {
         return Response.redirect(`${url.origin}/api/auth/login?next=${encodeURIComponent('/igl.html')}`, 302);
     }
     const res = await context.next();

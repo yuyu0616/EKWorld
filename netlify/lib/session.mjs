@@ -1,23 +1,15 @@
 /**
- * Discord ログインの共通処理 (ログイン状態の Cookie と、設定の読み込み)
+ * ログインの共通処理 (署名付き Cookie・パスワードのハッシュ)
  *
- * Netlify Functions (Node) と Edge Functions (Deno) の両方から使うので、
  * Web 標準の API (crypto.subtle / TextEncoder / btoa) だけで書いています。
- *
- * 必要な環境変数 (Netlify の管理画面で設定。コードには書かない):
- *   DISCORD_CLIENT_ID      Discord アプリの Client ID
- *   DISCORD_CLIENT_SECRET  Discord アプリの Client Secret
- *   SESSION_SECRET         ログイン状態の署名に使う、長いランダムな文字列
- *   DISCORD_GUILD_ID       指南書を見られる人がいる Discord サーバーのID
- *   DISCORD_ROLE_IDS       指南書を見られるロールのID (複数ならカンマ区切り。どれか1つを持っていればOK)
- *
- * 指南書を見られるのは「DISCORD_GUILD_ID のサーバーで、DISCORD_ROLE_IDS のロールを持つ人」だけ。
- * どちらかが未設定の間は、誰も見られない (安全側に倒す)。
+ * Discord の設定そのものは netlify/lib/config.mjs (管理者画面で保存した値) から読みます。
  */
 
-export const SESSION_COOKIE = 'ek_session';
-export const STATE_COOKIE = 'ek_oauth';
+export const SESSION_COOKIE = 'ek_session';   // 指南書を見られる Discord ユーザー
+export const STATE_COOKIE = 'ek_oauth';       // Discord ログイン途中の確認用
+export const ADMIN_COOKIE = 'ek_admin';       // 管理者画面
 export const SESSION_DAYS = 7;
+export const ADMIN_HOURS = 12;
 
 export function env(name) {
     const v = globalThis.Netlify?.env?.get?.(name)
@@ -94,16 +86,48 @@ export function readCookie(req, name) {
     return null;
 }
 
-export function cookieHeader(name, value, { maxAge, secure = true } = {}) {
-    const parts = [`${name}=${encodeURIComponent(value)}`, 'Path=/', 'HttpOnly', 'SameSite=Lax'];
+export function cookieHeader(name, value, { maxAge, secure = true, sameSite = 'Lax' } = {}) {
+    const parts = [`${name}=${encodeURIComponent(value)}`, 'Path=/', 'HttpOnly', `SameSite=${sameSite}`];
     if (secure) parts.push('Secure');
     if (maxAge !== undefined) parts.push(`Max-Age=${maxAge}`);
     return parts.join('; ');
 }
 
-// ログイン中のユーザー (なければ null)
-export async function currentUser(req) {
-    return verify(readCookie(req, SESSION_COOKIE), env('SESSION_SECRET'));
+// ---------- パスワード ----------
+
+const PBKDF2_ITERATIONS = 150000;
+
+async function pbkdf2(password, salt, iterations) {
+    const key = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
+    const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations }, key, 256);
+    return new Uint8Array(bits);
+}
+
+// パスワードはそのまま保存せず、元に戻せない形 (ハッシュ) にして保存する
+export async function hashPassword(password) {
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const hash = await pbkdf2(password, salt, PBKDF2_ITERATIONS);
+    return { algo: 'pbkdf2-sha256', iterations: PBKDF2_ITERATIONS, salt: b64urlFromBytes(salt), hash: b64urlFromBytes(hash) };
+}
+
+export async function verifyPassword(password, stored) {
+    if (!stored || !stored.salt || !stored.hash) return false;
+    const hash = await pbkdf2(password, bytesFromB64url(stored.salt), stored.iterations || PBKDF2_ITERATIONS);
+    return safeEqual(b64urlFromBytes(hash), stored.hash);
+}
+
+export async function sha256Hex(text) {
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(text)));
+    return Array.from(digest, b => b.toString(16).padStart(2, '0')).join('');
+}
+
+export function randomToken(bytes = 32) {
+    return b64urlFromBytes(crypto.getRandomValues(new Uint8Array(bytes)));
+}
+
+// Discord に登録するリダイレクトURL (このサイトの /api/auth/callback)
+export function redirectUri(req) {
+    return `${new URL(req.url).origin}/api/auth/callback`;
 }
 
 // ログイン後に戻る先として安全なパスか (外部サイトへ飛ばされないように)
