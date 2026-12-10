@@ -59,7 +59,8 @@
                 <form id="setup-form">
                     <div class="field">
                         <label for="setup-code">セットアップコード</label>
-                        <input id="setup-code" autocomplete="off" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" required>
+                        <input id="setup-code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" required>
+                        <span class="hint" id="setup-code-preview">英数字24文字です（コピーして貼り付けるのがおすすめ）</span>
                     </div>
                     <div class="field">
                         <label for="setup-pw">新しい管理者パスワード（8文字以上）</label>
@@ -248,6 +249,19 @@
             if (!r.data.setup) { $('setup-back').hidden = true; return show('setup'); }
             show('login');
         }
+
+        // サーバーと同じやり方でコードを整えて表示する (全角・小文字・空白・ハイフンの違いは気にしない)
+        function normalizeCode(v) {
+            const raw = String(v || '').normalize('NFKC').toUpperCase().replace(/[^A-Z0-9]/g, '');
+            return { raw, text: (raw.match(/.{1,4}/g) || []).join('-') };
+        }
+        $('setup-code').addEventListener('input', () => {
+            const { raw, text } = normalizeCode($('setup-code').value);
+            const el = $('setup-code-preview');
+            if (!raw) { el.textContent = '英数字24文字です（コピーして貼り付けるのがおすすめ）'; el.style.color = ''; return; }
+            el.textContent = `読み取ったコード: ${text}（${raw.length}/24文字）` + (raw.length === 24 ? '' : ' ← 文字数が合いません');
+            el.style.color = raw.length === 24 ? '#16a34a' : '#ef4444';
+        });
 
         $('to-setup').onclick = e => {
             e.preventDefault();
