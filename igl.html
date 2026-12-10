@@ -96,7 +96,9 @@
   /* 付録 */
   .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
   .grid3 h4{font-size:15px;color:var(--muted);margin:4px 0 2px}
-  .memo-tbl{min-width:760px}
+  .memo-tbl{min-width:680px}
+  .rule-tag{margin-top:10px;font-size:14px}
+  .rule-tag b{display:inline-block;background:var(--lime);color:#1a1a1a;padding:1px 12px;border-radius:999px;margin-left:4px}
   .memo-tbl td{padding:6px}
   .memo-tbl input{width:100%;font-family:inherit;font-size:14px;padding:7px 9px;border-radius:8px;border:1px solid var(--line);
     background:var(--bg);color:var(--text)}
@@ -176,7 +178,6 @@
   .types button{display:flex;align-items:center;gap:6px}
   .types button i{width:12px;height:12px;border-radius:50%;display:inline-block}
   .types button.active{background:var(--text);color:#1a1a1a}
-  #modes button.active{background:var(--orange);border-color:var(--orange)}
   #map{width:min(1400px,calc(100vw - 32px));position:relative;left:50%;transform:translateX(-50%)}
   .board{display:flex;flex-direction:column;gap:16px}
   .mapwrap{position:relative;background:#000;border-radius:14px}
@@ -211,6 +212,32 @@
   .pin .pl{background:rgba(20,18,28,.88);color:#fff;padding:1px 8px;border-radius:6px;font-size:12px;font-weight:700;white-space:nowrap}
   .pin .pl:empty{display:none}
   .pin.sel .pd{outline:3px solid #fff;outline-offset:2px}
+  /* メンバーのアイコン */
+  .mem{position:absolute;display:flex;flex-direction:column;align-items:center;gap:2px;transform-origin:50% 22px;
+    transform:translate(-50%,-22px) scale(var(--iz,1));cursor:grab;touch-action:none;z-index:3}
+  .mem:active{cursor:grabbing}
+  .mem .av{width:44px;height:44px;border-radius:50%;border:3px solid var(--team);background:var(--panel2) center/cover no-repeat;
+    box-shadow:0 2px 8px rgba(0,0,0,.7);display:grid;place-items:center;font-weight:800;color:#fff;font-size:16px;box-sizing:border-box}
+  .mem .nm{background:rgba(20,18,28,.9);color:#fff;font-size:11px;font-weight:700;padding:1px 7px;border-radius:6px;white-space:nowrap;
+    border-bottom:2px solid var(--team)}
+  .mapbox.tool-line .mem{pointer-events:none}
+  .ally{--team:#c6f432} .enemy{--team:#ff4fa3}
+  .members{grid-column:1/-1}
+  .members .teams{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .members .team-h{font-size:13px;font-weight:700;margin:0 0 6px;display:flex;align-items:center;gap:6px}
+  .members .team-h i{width:10px;height:10px;border-radius:50%;background:var(--team)}
+  .slot{display:flex;align-items:center;gap:8px;background:var(--panel);border-radius:12px;padding:6px 8px;margin-bottom:6px}
+  .slot .av{width:38px;height:38px;flex:none;border-radius:50%;border:3px solid var(--team);background:var(--panel2) center/cover no-repeat;
+    display:grid;place-items:center;font-weight:800;font-size:13px;color:#fff;cursor:pointer;padding:0;box-sizing:border-box;font-family:inherit}
+  .slot .av:hover{filter:brightness(1.15)}
+  .slot input[type=text]{flex:1;min-width:0;margin:0;padding:6px 8px;font-size:14px}
+  .slot .btn{padding:5px 10px;font-size:12px;flex:none}
+  .slot .btn.on{background:var(--team);border-color:var(--team);color:#1a1a1a}
+  .slot .x{background:none;border:none;color:var(--muted);cursor:pointer;font-size:13px;padding:2px;flex:none}
+  .slot .x:hover{color:var(--pink)}
+  @media (max-width:700px){.members .teams{grid-template-columns:1fr}}
+  .board:fullscreen .members .teams{grid-template-columns:1fr}
+
   /* 自由に引ける線 (打開ルートなど) */
   .lines{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
   .lines .hit{pointer-events:stroke;cursor:pointer}
@@ -273,6 +300,7 @@
     <span class="tag">TEAM PLAYBOOK</span>
     <h1><span>IGL</span>指南書</h1>
     <p>スプラの対抗戦・大会で、IGL（司令塔）が試合前・試合中・試合後に何を準備して、何をするかをまとめた指南書です。</p>
+    <p class="rule-tag">今回のルール：<b>ガチエリア</b></p>
   </header>
 </div>
 
@@ -349,7 +377,7 @@
   <section id="before" class="s2">
     <div class="sec-head">
       <div class="num">2</div>
-      <div><h2>試合前の準備</h2><p>ステージ・ルール・編成が決まったら、次の順番で考えて、チームに伝えます。</p></div>
+      <div><h2>試合前の準備</h2><p>ステージ・編成が決まったら、次の順番で考えて、チームに伝えます。</p></div>
     </div>
 
     <div class="card">
@@ -386,25 +414,22 @@
           </ul>
         </li>
         <li>
-          <b>ルールごとの勝ち筋を確認する</b>（下の表）
+          <b>エリアの勝ち筋を確認する</b>（下の表）
         </li>
       </ol>
     </div>
 
     <div class="card">
-      <h3>ルールごとの勝ち筋</h3>
+      <h3>ガチエリアの勝ち筋</h3>
       <div class="tbl-wrap">
         <table class="tbl">
-          <thead><tr><th>ルール</th><th>勝ち筋の基本</th><th>IGLが決めておくこと</th></tr></thead>
           <tbody>
-            <tr><th>ガチエリア</th><td>エリアを取って維持し、カウントを進める</td><td>取ったあとにどこまで前に出るか。取られたらどこから打開するか</td></tr>
-            <tr><th>ガチヤグラ</th><td>ヤグラに乗って進める。カンモンでは乗り続ける</td><td>誰が乗って誰が周りを守るか。カンモンでスペシャルを使うか</td></tr>
-            <tr><th>ガチホコ</th><td>ホコを持ってゴールへ運ぶ</td><td>誰がホコを持つか。左右どちらのルートで運ぶか。誰が道を作るか</td></tr>
-            <tr><th>ガチアサリ</th><td>アサリを集めてガチアサリを作り、敵のゴールへ入れる</td><td>誰がアサリを集めるか。攻めるタイミング。自陣ゴールを誰が守るか</td></tr>
+            <tr><th>勝ち筋の基本</th><td>エリアを取って維持し、カウントを進める</td></tr>
+            <tr><th>IGLが決めておくこと</th><td>取ったあとにどこまで前に出るか。取られたらどこから打開するか</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="note">ステージごとの具体的な勝ち筋は、付録の「<a href="#memo">ルール別メモ</a>」にチームで書き足していきます。</p>
+      <p class="note">ステージごとの具体的な勝ち筋は、付録の「<a href="#memo">ステージ別メモ</a>」にチームで書き足していきます。</p>
     </div>
   </section>
 
@@ -507,7 +532,7 @@
   <section id="appendix" class="s5">
     <div class="sec-head">
       <div class="num">付</div>
-      <div><h2>付録</h2><p>チェックリスト・フレーズ集・ルール別メモ</p></div>
+      <div><h2>付録</h2><p>チェックリスト・フレーズ集・ステージ別メモ</p></div>
     </div>
 
     <div class="card check">
@@ -519,7 +544,7 @@
           <label><input type="checkbox"><span>勝ち方の方針を伝えた</span></label>
           <label><input type="checkbox"><span>初動の動きを伝えた</span></label>
           <label><input type="checkbox"><span>打開の起点と合図を伝えた</span></label>
-          <label><input type="checkbox"><span>ルールごとの役割（乗る人・持つ人・守る人など）を決めた</span></label>
+          <label><input type="checkbox"><span>エリアを取ったあとにどこまで前に出るか、取られたらどこから打開するかを決めた</span></label>
         </div>
         <div>
           <h4>試合中</h4>
@@ -556,10 +581,10 @@
     </div>
 
     <div class="card" id="memo">
-      <h3>ルール別メモ（チームで書き足す）</h3>
+      <h3>ステージ別メモ（チームで書き足す）</h3>
       <div class="tbl-wrap">
         <table class="tbl memo-tbl">
-          <thead><tr><th>ステージ</th><th>ルール</th><th>初動</th><th>打開ルート</th><th>場所の呼び方</th><th>メモ</th><th></th></tr></thead>
+          <thead><tr><th>ステージ</th><th>初動</th><th>打開ルート</th><th>場所の呼び方</th><th>メモ</th><th></th></tr></thead>
           <tbody id="memoBody"></tbody>
         </table>
       </div>
@@ -581,16 +606,12 @@
     <div class="card">
       <div class="steps">
         <div><b>①</b>ステージを選ぶ</div>
-        <div><b>②</b>ルールを選ぶ（マップは自動で表示）</div>
+        <div><b>②</b>メンバーを置く：アイコンを登録して「置く」、ドラッグで移動</div>
         <div><b>③</b>ピン：種類を選んでマップをクリック。名前を入れる・ドラッグで移動</div>
         <div><b>④</b>線：「線」を選んでマップをなぞる（打開ルートなど）</div>
       </div>
 
       <div class="stage-tabs" id="tabs"></div>
-
-      <div class="toolbar">
-        <div class="types" id="modes"><small>ルール：</small></div>
-      </div>
 
       <div class="toolbar">
         <div class="types" id="tools"><small>ツール：</small></div>
@@ -622,6 +643,15 @@
           <div class="zoomhint" id="zoomhint">ホイールでズーム／ドラッグで移動／クリックでピン</div>
         </div>
         <div class="side">
+          <div class="box members">
+            <h4>メンバー（味方4人・敵4人）</h4>
+            <div class="teams">
+              <div class="ally"><p class="team-h"><i></i>味方</p><div id="slotsAlly"></div></div>
+              <div class="enemy"><p class="team-h"><i></i>敵</p><div id="slotsEnemy"></div></div>
+            </div>
+            <p class="note" style="margin-top:4px">丸をクリックしてアイコン画像を登録し、「置く」でマップに置きます。置いたアイコンはドラッグで動かせます。位置はステージごとに覚えます。</p>
+            <input type="file" id="iconFile" accept="image/*" class="hidden">
+          </div>
           <div class="box" id="editor"></div>
           <div class="box">
             <h4>このステージのピン一覧</h4>
@@ -639,7 +669,7 @@
       </div>
       <p class="note">マップ画像はInkipedia（splatoonwiki.org）の画像をネットから直接表示しています（© Nintendo）。表示にはネット接続が必要です。アップデートでステージが変わった場合は「自分の画像に差し替え」からスクショに差し替えられます（ドラッグ／Ctrl+Vも可）。</p>
       <p class="note">線は「線」ツールでマップをなぞると引けます（終わりに矢印が付きます）。線を消すときは「ピン」ツールに戻して線をクリックし、「この線を削除」かDeleteキーで消します。</p>
-      <p class="note">ピン・線と画像はこのブラウザに自動保存されます。チームで共有するときは「全ステージを書き出し」でできたファイルを送り、受け取った人が「ファイルから読み込み」をします。Discordに貼るなら「PNGで保存」が便利です。</p>
+      <p class="note">ピン・線・メンバー（アイコンと配置）と画像はこのブラウザに自動保存されます。チームで共有するときは「全ステージを書き出し」でできたファイルを送り、受け取った人が「ファイルから読み込み」をします。Discordに貼るなら「PNGで保存」が便利です。</p>
     </div>
   </section>
 
@@ -659,23 +689,33 @@
     danger:{label:"敵注意",color:"#ff4fa3"},
     memo:{label:"メモ",color:"#ff9a3c"}
   };
-  const MODES=[["tw","ナワバリ"],["sz","エリア"],["tc","ヤグラ"],["rm","ホコ"],["cb","アサリ"]];
   const BASE="https://cdn.wikimg.net/en/splatoonwiki/images/";
+  // ガチエリアのマップ画像
   const MAPS={
-    yunohana:{tw:"9/99/S3_Map_Scorch_Gorge_Turf_War_8.0.jpg",sz:"9/98/S3_Map_Scorch_Gorge_Splat_Zones_8.0.jpg",tc:"f/f5/S3_Map_Scorch_Gorge_Tower_Control_8.0.jpg",rm:"8/83/S3_Map_Scorch_Gorge_Rainmaker_8.0.jpg",cb:"6/6b/S3_Map_Scorch_Gorge_Clam_Blitz_8.0.jpg"},
-    mahimahi:{tw:"5/5b/S3_Map_Mahi-Mahi_Resort_Turf_War_5.1.jpg",sz:"0/04/S3_Map_Mahi-Mahi_Resort_Splat_Zones_5.1.jpg",tc:"4/45/S3_Map_Mahi-Mahi_Resort_Tower_Control_5.1.jpg",rm:"4/4c/S3_Map_Mahi-Mahi_Resort_Rainmaker_5.1.jpg",cb:"c/c5/S3_Map_Mahi-Mahi_Resort_Clam_Blitz_5.1.jpg"},
-    nampla:{tw:"f/f2/S3_Map_Um%27ami_Ruins_Turf_War.jpg",sz:"f/f9/S3_Map_Um%27ami_Ruins_Splat_Zones.jpg",tc:"0/0f/S3_Map_Um%27ami_Ruins_Tower_Control.jpg",rm:"f/f4/S3_Map_Um%27ami_Ruins_Rainmaker.jpg",cb:"0/06/S3_Map_Um%27ami_Ruins_Clam_Blitz.jpg"},
-    zatou:{tw:"5/5b/S3_Map_MakoMart_Turf_War_3.0.jpg",sz:"6/60/S3_Map_MakoMart_Splat_Zones_3.0.jpg",tc:"a/a3/S3_Map_MakoMart_Tower_Control_3.0.jpg",rm:"3/30/S3_Map_Mako_Mart_Rainmaker.jpg",cb:"d/d9/S3_Map_MakoMart_Clam_Blitz_3.0.jpg"},
-    kombu:{tw:"6/67/S3_Map_Humpback_Pumptrack_Turf_War.jpg",sz:"1/12/S3_Map_Humpback_Pumptrack_Splat_Zones.jpg",tc:"7/76/S3_Map_Humpback_Pumptrack_Tower_Control.jpg",rm:"d/d4/S3_Map_Humpback_Pumptrack_Rainmaker.jpg",cb:"8/81/S3_Map_Humpback_Pumptrack_Clam_Blitz.jpg"},
-    ohyo:{tw:"1/1e/S3_Map_Shipshape_Cargo_Co_Turf_War.jpg",sz:"1/12/S3_Map_Shipshape_Cargo_Co_Splat_Zones.jpg",tc:"8/88/S3_Map_Shipshape_Cargo_Co_Tower_Control.jpg",rm:"a/a5/S3_Map_Shipshape_Cargo_Co_Rainmaker.jpg",cb:"f/f6/S3_Map_Shipshape_Cargo_Co_Clam_Blitz.jpg"},
-    amabi:{tw:"1/1b/S3_Map_Inkblot_Art_Academy_Turf_War.jpg",sz:"b/bc/S3_Map_Inkblot_Art_Academy_Splat_Zones.jpg",tc:"c/c7/S3_Map_Inkblot_Art_Academy_Tower_Control.jpg",rm:"6/67/S3_Map_Inkblot_Art_Academy_Rainmaker.jpg",cb:"8/87/S3_Map_Inkblot_Art_Academy_Clam_Blitz.jpg"},
-    sumeshi:{tw:"9/96/S3_Map_Wahoo_World_Turf_War_3.0.jpg",sz:"a/a2/S3_Map_Wahoo_World_Splat_Zones_3.0.jpg",tc:"d/d6/S3_Map_Wahoo_World_Tower_Control.jpg",rm:"5/57/S3_Map_Wahoo_World_Rainmaker.jpg",cb:"2/24/S3_Map_Wahoo_World_Clam_Blitz_3.0.jpg"}
+    yunohana:"9/98/S3_Map_Scorch_Gorge_Splat_Zones_8.0.jpg",
+    mahimahi:"0/04/S3_Map_Mahi-Mahi_Resort_Splat_Zones_5.1.jpg",
+    nampla:"f/f9/S3_Map_Um%27ami_Ruins_Splat_Zones.jpg",
+    zatou:"6/60/S3_Map_MakoMart_Splat_Zones_3.0.jpg",
+    kombu:"1/12/S3_Map_Humpback_Pumptrack_Splat_Zones.jpg",
+    ohyo:"1/12/S3_Map_Shipshape_Cargo_Co_Splat_Zones.jpg",
+    amabi:"b/bc/S3_Map_Inkblot_Art_Academy_Splat_Zones.jpg",
+    sumeshi:"a/a2/S3_Map_Wahoo_World_Splat_Zones_3.0.jpg"
   };
   const KEY="igl-mapboard-v1";
   const $=id=>document.getElementById(id);
   const mapbox=$("mapbox");
 
-  function blank(){const s={};STAGES.forEach(([id])=>s[id]={img:null,pins:[],lines:[]});return {mode:"tw",stages:s};}
+  const MEMBERS=8; // 0〜3: 味方、4〜7: 敵
+  const teamOf=i=>i<4?"ally":"enemy";
+  const defaultName=i=>i<4?"味方"+(i+1):"敵"+(i-3);
+  function blankMembers(){return Array.from({length:MEMBERS},()=>({name:"",icon:null}));}
+  function blank(){const s={};STAGES.forEach(([id])=>s[id]={img:null,pins:[],lines:[],members:{}});return {stages:s,members:blankMembers()};}
+  // メンバーの配置 (ステージごと): { 番号: {x%, y%} }
+  function normPlaced(o){
+    const r={};if(!o||typeof o!=="object")return r;
+    for(let i=0;i<MEMBERS;i++){const q=o[i];if(q&&isFinite(q.x)&&isFinite(q.y))r[i]={x:clamp(+q.x),y:clamp(+q.y)};}
+    return r;
+  }
   // 線: { id, type(色), pts: [[x%, y%], ...] }
   function normLines(a){
     if(!Array.isArray(a))return [];
@@ -685,12 +725,13 @@
   }
   function normalize(d){
     const b=blank();
-    if(d&&MODES.some(m=>m[0]===d.mode))b.mode=d.mode;
     if(d&&d.stages){for(const id in b.stages){const s=d.stages[id];
       if(s){b.stages[id]={img:typeof s.img==="string"?s.img:null,
         pins:Array.isArray(s.pins)?s.pins.filter(p=>p&&isFinite(p.x)&&isFinite(p.y)).map(p=>({
           id:p.id||uid(),x:+p.x,y:+p.y,type:TYPES[p.type]?p.type:"memo",label:String(p.label||"")})):[],
-        lines:normLines(s.lines)};}}}
+        lines:normLines(s.lines),members:normPlaced(s.members)};}}}
+    if(d&&Array.isArray(d.members))b.members=b.members.map((m,i)=>{const x=d.members[i]||{};
+      return {name:String(x.name||"").slice(0,20),icon:typeof x.icon==="string"&&/^data:image\/(png|jpeg|webp|gif);base64,/.test(x.icon)&&x.icon.length<400000?x.icon:null};});
     return b;
   }
   function uid(){return Math.random().toString(36).slice(2,9);}
@@ -708,18 +749,11 @@
   const selPin=()=>stage().pins.find(p=>p.id===sel);
   const selLine=()=>stage().lines.find(l=>l.id===sel);
   const isCustom=()=>!!stage().img;
-  const imgSrc=()=>stage().img||BASE+MAPS[cur][state.mode];
-  function renderModes(){
-    const t=$("modes");t.querySelectorAll("button").forEach(b=>b.remove());
-    MODES.forEach(([k,n])=>{
-      const b=document.createElement("button");b.textContent=n;
-      if(k===state.mode)b.className="active";
-      b.onclick=()=>{state.mode=k;save();renderAll();};
-      t.appendChild(b);
-    });
-    t.style.opacity=isCustom()?".4":"1";
+  const imgSrc=()=>stage().img||BASE+MAPS[cur];
+  function renderImgButtons(){
     $("resetImgBtn").classList.toggle("hidden",!isCustom());
   }
+
 
   /* ---------- render ---------- */
   function renderTabs(){
@@ -838,6 +872,75 @@
     el.addEventListener("click",e=>e.stopPropagation());
     return el;
   }
+  /* ---------- メンバー ---------- */
+  const memName=i=>state.members[i].name||defaultName(i);
+  function avatar(el,i){
+    const m=state.members[i];
+    el.style.backgroundImage=m.icon?'url("'+m.icon+'")':"";
+    el.textContent=m.icon?"":(i<4?i+1:i-3);
+  }
+  function memEl(i){
+    const pos=stage().members[i];
+    const el=document.createElement("div");el.className="mem "+teamOf(i);
+    el.style.left=pos.x+"%";el.style.top=pos.y+"%";el.title=memName(i)+"（ドラッグで移動）";
+    const av=document.createElement("div");av.className="av";avatar(av,i);
+    const nm=document.createElement("div");nm.className="nm";nm.textContent=memName(i);
+    el.append(av,nm);
+    el.addEventListener("pointerdown",e=>{
+      if(tool!=="pin")return;
+      e.stopPropagation();e.preventDefault();
+      const rect=mapbox.querySelector("img").getBoundingClientRect();
+      el.setPointerCapture(e.pointerId);let moved=false;
+      const move=ev=>{moved=true;pos.x=clamp((ev.clientX-rect.left)/rect.width*100);pos.y=clamp((ev.clientY-rect.top)/rect.height*100);
+        el.style.left=pos.x+"%";el.style.top=pos.y+"%";};
+      const up=()=>{el.removeEventListener("pointermove",move);el.removeEventListener("pointerup",up);if(moved)save();};
+      el.addEventListener("pointermove",move);el.addEventListener("pointerup",up);
+    });
+    el.addEventListener("click",e=>e.stopPropagation());
+    return el;
+  }
+  let iconTarget=null;
+  function renderMembers(){
+    [["slotsAlly",0],["slotsEnemy",4]].forEach(([id,start])=>{
+      const box=$(id);box.textContent="";
+      for(let i=start;i<start+4;i++){
+        const m=state.members[i],placed=!!stage().members[i];
+        const row=document.createElement("div");row.className="slot";
+        const av=document.createElement("button");av.className="av";av.title="アイコン画像を選ぶ";avatar(av,i);
+        av.onclick=()=>{iconTarget=i;$("iconFile").click();};
+        const inp=document.createElement("input");inp.type="text";inp.maxLength=20;inp.placeholder=defaultName(i);inp.value=m.name;
+        inp.oninput=()=>{m.name=inp.value;save();renderMapLabels();};
+        const btn=document.createElement("button");btn.className="btn"+(placed?" on":"");btn.textContent=placed?"外す":"置く";
+        btn.onclick=()=>{
+          if(placed)delete stage().members[i];
+          else stage().members[i]={x:20+(i%4)*7,y:i<4?80:20};
+          save();renderAll();
+        };
+        row.append(av,inp,btn);
+        if(m.icon){const x=document.createElement("button");x.className="x";x.textContent="✕";x.title="アイコン画像を消す";
+          x.onclick=()=>{m.icon=null;save();renderAll();};row.appendChild(x);}
+        box.appendChild(row);
+      }
+    });
+  }
+  function renderMapLabels(){
+    const els=[...mapbox.querySelectorAll(".mem")],ids=Object.keys(stage().members).map(Number);
+    els.forEach((el,k)=>{const i=ids[k];el.querySelector(".nm").textContent=memName(i);el.title=memName(i)+"（ドラッグで移動）";});
+  }
+  // アイコン画像は正方形に切り抜いて小さくしてから保存する
+  $("iconFile").onchange=e=>{
+    const f=e.target.files[0];e.target.value="";
+    if(!f||!f.type.startsWith("image/")||iconTarget===null)return;
+    const i=iconTarget,r=new FileReader();
+    r.onload=()=>{const im=new Image();im.onload=()=>{
+      const S=96,c=document.createElement("canvas");c.width=c.height=S;
+      const side=Math.min(im.width,im.height),sx=(im.width-side)/2,sy=(im.height-side)/2;
+      c.getContext("2d").drawImage(im,sx,sy,side,side,0,0,S,S);
+      state.members[i].icon=c.toDataURL("image/png");save();renderAll();
+    };im.src=r.result;};
+    r.readAsDataURL(f);
+  };
+
   function renderMap(){
     const st=stage();mapbox.innerHTML="";
     mapbox.classList.add("has-img");
@@ -856,6 +959,7 @@
     img.src=imgSrc();inner.appendChild(img);
     if(img.complete&&img.naturalWidth)renderLines(inner,img);
     st.pins.forEach((p,i)=>inner.appendChild(pinEl(p,i)));
+    Object.keys(st.members).forEach(i=>inner.appendChild(memEl(+i)));
     mapbox.appendChild(inner);
     applyView();
   }
@@ -915,7 +1019,7 @@
       const s=document.createElement("p");s.className="note";s.style.marginTop="0";
       s.textContent=tool==="line"
         ?"マップをなぞると、選んでいる色で線が引けます（終わりに矢印が付きます）。地図を動かすときや線を消すときは「ピン」に戻してください。"
-        :"マップをクリックすると、選んでいる種類のピンが立ちます。線はクリックすると選べます。ピンと線はルールを切り替えても残ります。";
+        :"マップをクリックすると、選んでいる種類のピンが立ちます。線はクリックすると選べます。";
       ed.appendChild(s);return;}
     const idx=stage().pins.indexOf(p)+1;
     h.textContent="ピン "+idx+"（"+TYPES[p.type].label+"）";ed.appendChild(h);
@@ -942,7 +1046,7 @@
       ul.appendChild(li);
     });
   }
-  function renderAll(){renderTabs();renderModes();renderTools();renderTypes();renderMap();renderList();return renderEditor();}
+  function renderAll(){renderTabs();renderImgButtons();renderTools();renderTypes();renderMap();renderMembers();renderList();return renderEditor();}
 
   /* ---------- actions ---------- */
   function removeSel(){const st=stage();st.pins=st.pins.filter(p=>p.id!==sel);st.lines=st.lines.filter(l=>l.id!==sel);sel=null;save();renderAll();}
@@ -1074,9 +1178,30 @@
           g.fillStyle="#fff";g.fillText(p.label,lx+pad,y+1);
         }
       });
-      const mn=st.img?"":"_"+MODES.find(m=>m[0]===state.mode)[1];
-      try{c.toBlob(b=>download(b,stageName()+mn+".png"),"image/png");}
-      catch(e){msg("このマップ画像はPNGに保存できませんでした。");}
+      const mn=st.img?"":"_エリア";
+      // メンバーのアイコン (画像の読み込みを待ってから描く)
+      const ids=Object.keys(st.members).map(Number);
+      const loadIcon=i=>new Promise(res=>{const src=state.members[i].icon;if(!src)return res(null);
+        const x=new Image();x.onload=()=>res(x);x.onerror=()=>res(null);x.src=src;});
+      Promise.all(ids.map(loadIcon)).then(icons=>{
+        const AR=Math.round(R*1.5),nfs=Math.round(fs*0.9);
+        ids.forEach((i,k)=>{
+          const pos=st.members[i],x=pos.x/100*c.width,y=pos.y/100*c.height,color=i<4?"#c6f432":"#ff4fa3";
+          g.save();g.beginPath();g.arc(x,y,AR,0,Math.PI*2);g.closePath();
+          g.fillStyle="#262238";g.fill();
+          if(icons[k]){g.clip();g.drawImage(icons[k],x-AR,y-AR,AR*2,AR*2);}
+          g.restore();
+          if(!icons[k]){g.fillStyle="#fff";g.font="bold "+fs+"px sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText(String(i<4?i+1:i-3),x,y+1);}
+          g.beginPath();g.arc(x,y,AR,0,Math.PI*2);g.lineWidth=Math.max(3,AR/5);g.strokeStyle=color;g.stroke();
+          const name=memName(i);g.font="bold "+nfs+"px sans-serif";g.textAlign="center";g.textBaseline="middle";
+          const w=g.measureText(name).width,pad=nfs*0.4,h=nfs*1.5,ty=y+AR+h/2+4;
+          g.fillStyle="rgba(20,18,28,.9)";g.fillRect(x-w/2-pad,ty-h/2,w+pad*2,h);
+          g.fillStyle=color;g.fillRect(x-w/2-pad,ty+h/2-3,w+pad*2,3);
+          g.fillStyle="#fff";g.fillText(name,x,ty+1);
+        });
+        try{c.toBlob(b=>download(b,stageName()+mn+".png"),"image/png");}
+        catch(e){msg("このマップ画像はPNGに保存できませんでした。");}
+      });
     };im.src=imgSrc();
   };
 
@@ -1094,17 +1219,17 @@
   };
   $("resetImgBtn").onclick=()=>{stage().img=null;save();renderAll();};
   $("clearBtn").onclick=()=>{
-    if(!confirm(stageName()+" のピン・線（と差し替えた画像）をすべて消します。よろしいですか？"))return;
-    state.stages[cur]={img:null,pins:[],lines:[]};sel=null;save();renderAll();
+    if(!confirm(stageName()+" のピン・線・メンバーの配置（と差し替えた画像）をすべて消します。よろしいですか？"))return;
+    state.stages[cur]={img:null,pins:[],lines:[],members:{}};sel=null;save();renderAll();
   };
 
   renderAll();
 })();
 
-// ルール別メモ (チームで書き足す表)。このブラウザに自動保存する
+// ステージ別メモ (チームで書き足す表)。このブラウザに自動保存する
 (function(){
   const KEY="igl-memo-v1";
-  const COLS=[["stage","例：ユノハナ"],["rule","例：エリア"],["start","初動"],["route","打開ルート"],["names","場所の呼び方"],["memo","メモ"]];
+  const COLS=[["stage","例：ユノハナ"],["start","初動"],["route","打開ルート"],["names","場所の呼び方"],["memo","メモ"]];
   const body=document.getElementById("memoBody"),msg=document.getElementById("memoMsg");
   const blankRow=()=>Object.fromEntries(COLS.map(([k])=>[k,""]));
   let rows;
