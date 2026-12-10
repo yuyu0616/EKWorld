@@ -58,14 +58,51 @@
   .sec-head{display:flex;align-items:center;gap:14px;margin-bottom:22px}
   .num{flex:none;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;
        font-family:"M PLUS Rounded 1c";font-weight:800;font-size:26px;color:#1a1a1a}
-  .s1 .num{background:var(--pink)} .s2 .num{background:var(--cyan)} .s3 .num{background:var(--lime)}
+  .s0 .num{background:var(--purple)} .s1 .num{background:var(--pink)} .s2 .num{background:var(--cyan)}
+  .s3 .num{background:var(--lime)} .s4 .num{background:var(--orange)} .s5 .num{background:var(--muted)}
   .sec-head h2{font-size:28px}
   .sec-head p{color:var(--muted);font-size:14px}
 
   .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px 24px;margin-bottom:16px}
   .card h3{font-size:19px;margin-bottom:10px;display:flex;align-items:center;gap:10px}
   .card h3::before{content:"";width:10px;height:22px;border-radius:5px;background:var(--accent,var(--pink))}
-  .s2 .card{--accent:var(--cyan)} .s3 .card{--accent:var(--lime)}
+  .s0 .card{--accent:var(--purple)} .s2 .card{--accent:var(--cyan)} .s3 .card{--accent:var(--lime)}
+  .s4 .card{--accent:var(--orange)} .s5 .card{--accent:var(--muted)}
+  .s0 .core{margin-bottom:16px}
+  .s0 .core small{display:block;margin-top:4px;line-height:1.7}
+
+  /* 表 */
+  .tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .tbl{width:100%;border-collapse:collapse;font-size:15px}
+  .tbl th,.tbl td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+  .tbl thead th{font-size:13px;color:var(--muted);font-weight:700;border-bottom:2px solid var(--line);white-space:nowrap}
+  .tbl tbody th{font-family:"M PLUS Rounded 1c",sans-serif;font-weight:800;white-space:nowrap;color:var(--text)}
+  .tbl tbody tr:last-child th,.tbl tbody tr:last-child td{border-bottom:none}
+  .tbl a{color:var(--cyan)}
+
+  /* 番号付きの手順 */
+  .flow{list-style:none;counter-reset:flow;padding:0}
+  .card .flow>li{counter-increment:flow;position:relative;padding:4px 0 14px 46px}
+  .card .flow>li::before{content:counter(flow);position:absolute;left:0;top:2px;width:32px;height:32px;border-radius:50%;
+    display:grid;place-items:center;font-family:"M PLUS Rounded 1c";font-weight:800;color:#1a1a1a;background:var(--accent,var(--pink))}
+  .card .flow>li>b{display:block;font-family:"M PLUS Rounded 1c";font-size:18px;margin-bottom:4px}
+  .card .flow>li.key{background:rgba(62,224,240,.08);border:1px solid rgba(62,224,240,.4);border-radius:14px;padding:12px 14px 14px 58px;margin:4px 0 14px}
+  .card .flow>li.key::before{left:12px;top:12px}
+  .badge{display:inline-block;font-size:12px;padding:2px 10px;border-radius:999px;background:var(--cyan);color:#1a1a1a;margin-left:6px;vertical-align:middle}
+  .muted{color:var(--muted)}
+  .phase+.phase{margin-top:22px}
+  .phase p{margin:2px 0 0}
+
+  /* 付録 */
+  .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+  .grid3 h4{font-size:15px;color:var(--muted);margin:4px 0 2px}
+  .memo-tbl{min-width:760px}
+  .memo-tbl td{padding:6px}
+  .memo-tbl input{width:100%;font-family:inherit;font-size:14px;padding:7px 9px;border-radius:8px;border:1px solid var(--line);
+    background:var(--bg);color:var(--text)}
+  .memo-tbl input:focus{outline:none;border-color:var(--cyan)}
+  .memo-tbl .rm{background:none;border:1px solid var(--line);color:var(--muted);width:30px;height:30px;border-radius:8px;cursor:pointer}
+  .memo-tbl .rm:hover{color:var(--pink);border-color:var(--pink)}
   .card ul{list-style:none}
   .card li{position:relative;padding-left:22px;margin:6px 0}
   .card li::before{content:"";position:absolute;left:4px;top:.75em;width:8px;height:8px;border-radius:50%;background:var(--muted)}
@@ -121,8 +158,8 @@
   .reset:hover{color:var(--text)}
 
   /* map board */
-  .s4 .num{background:var(--orange)}
-  .s4 .card{--accent:var(--orange)}
+  .smap .num{background:var(--orange);font-size:22px}
+  .smap .card{--accent:var(--orange)}
   .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin-bottom:16px}
   .steps div{background:var(--panel2);border-radius:12px;padding:10px 12px;font-size:14px}
   .steps b{color:var(--orange);margin-right:4px}
@@ -214,6 +251,8 @@
 
   @media (max-width:600px){
     .policy,.ends,.roles{grid-template-columns:1fr}
+    .card .flow>li{padding-left:40px}
+    .tbl{font-size:14px}
   }
   @media print{
     body{background:#fff;color:#111}
@@ -232,162 +271,310 @@
 <div class="wrap">
   <header>
     <span class="tag">TEAM PLAYBOOK</span>
-    <h1>IGL・<span>コール</span>・オーダー<br>指南書</h1>
-    <p>試合前・試合中・試合後に「誰が・何を・どう伝えるか」をそろえるためのチーム共通ルール</p>
+    <h1><span>IGL</span>指南書</h1>
+    <p>スプラの対抗戦・大会で、IGL（司令塔）が試合前・試合中・試合後に何を準備して、何をするかをまとめた指南書です。</p>
   </header>
 </div>
 
 <nav>
   <ul>
-    <li><a href="#before">1. 試合前</a></li>
-    <li><a href="#during">2. 試合中</a></li>
-    <li><a href="#after">3. 試合後</a></li>
-    <li><a href="#map">4. マップ作戦ボード</a></li>
+    <li><a href="#idea">0. 考え方</a></li>
+    <li><a href="#team">1. チームで決めること</a></li>
+    <li><a href="#before">2. 試合前</a></li>
+    <li><a href="#during">3. 試合中</a></li>
+    <li><a href="#after">4. 試合後</a></li>
+    <li><a href="#appendix">付録</a></li>
+    <li><a href="#map">マップ作戦ボード</a></li>
   </ul>
 </nav>
 
 <div class="wrap">
 
-  <!-- core rules -->
-  <div class="core">
-    <div><b>方針は最終的にIGLが決める</b><small>迷ったらIGLの方針に戻る</small></div>
-    <div><b>オーダーは全員がする</b><small>気づいた人が声を出す</small></div>
-    <div><b>オーダーには全員で乗る</b><small>バラバラに動くより、全員で同じ動きを</small></div>
-  </div>
-
-  <!-- 1 -->
-  <section id="before" class="s1">
+  <!-- 0 -->
+  <section id="idea" class="s0">
     <div class="sec-head">
-      <div class="num">1</div>
-      <div><h2>試合前に決めること</h2><p>試合が始まってから考えなくていいように、先に決めておく</p></div>
+      <div class="num">0</div>
+      <div><h2>この指南書の考え方</h2><p>IGLの仕事は、準備で8割決まります。試合中に話すのは、決めたことの確認と、方針を切り替える場面だけです。</p></div>
     </div>
 
-    <div class="card">
-      <h3>勝ち方の方針を決める</h3>
-      <div class="policy">
-        <div class="safe"><span>いのちだいじに</span>デスを減らして堅実に勝つ</div>
-        <div class="go"><span>ガンガンいこうぜ</span>前に出て攻めて勝つ</div>
-      </div>
+    <div class="core">
+      <div><b>試合中は止まらない</b><small>スプラは試合が始まると止まらず、IGLも撃ち合いに参加します。だから、試合中に考えることを準備で減らしておきます。</small></div>
+      <div><b>コールとオーダーを分ける</b><small>コール＝情報の共有。オーダー＝チームの行動を決めること。（下で詳しく）</small></div>
+      <div><b>完璧より早く</b><small>毎回正しい判断をする必要はありません。迷って決めないより、早く決めて全員でやり切るほうが強いです。違ったら、あとで直します。</small></div>
     </div>
 
     <div class="grid2">
       <div class="card">
-        <h3>打開の起点と合図を決める</h3>
-        <ul>
-          <li>どのスペシャルを打開の起点にするか</li>
-          <li>味方が揃うまで待つか</li>
-        </ul>
-        <p class="note">起点スペシャル：<span class="fill">　</span>　合図：<span class="fill">　</span></p>
+        <h3>コール＝情報の共有</h3>
+        <p>チーム全員でやります。</p>
+        <div class="say">
+          <div class="bubble ok"><em>例</em>「右に2人」</div>
+          <div class="bubble ok"><em>例</em>「相手のウルトラショット溜まってる」</div>
+        </div>
       </div>
-
       <div class="card">
-        <h3>報告する情報を絞る</h3>
-        <ul>
-          <li>敵の位置</li>
-          <li>人数の有利不利</li>
-          <li>敵のスペシャル</li>
-          <li>カウントと残り時間</li>
-        </ul>
-        <p class="note">この4つ以外は基本しゃべらない</p>
+        <h3>オーダー＝チームの行動を決めること</h3>
+        <p>最終的にはIGLが決めます。</p>
+        <div class="say">
+          <div class="bubble ok"><em>例</em>「いったん下がって、スペシャル合わせよう」</div>
+        </div>
       </div>
     </div>
+  </section>
 
-    <div class="card" style="margin-top:16px">
-      <h3>場所の呼び方を揃える</h3>
-      <p>同じ場所を全員が同じ名前で呼べるように、ステージごとに呼び方を決めておく。</p>
-      <p class="note">例：自陣 / 中央 / 敵陣、右 / 左、高台 など。決めた呼び方は<a href="#map" style="color:var(--orange)">マップ作戦ボード</a>にピンで立てて共有。</p>
+  <!-- 1 -->
+  <section id="team" class="s1">
+    <div class="sec-head">
+      <div class="num">1</div>
+      <div><h2>チームで先に決めておくこと</h2><p>練習の段階で、チーム全員で次の5つを約束しておきます。一度決めれば、どの試合でも使えます。</p></div>
     </div>
 
     <div class="card">
-      <h3>メンバーに伝えておく</h3>
-      <div class="roles">
-        <div><b>方針</b>最終的にIGLが決める</div>
-        <div><b>オーダー</b>全員がする</div>
-        <div><b>乗る</b>全員で乗る</div>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>決めること</th><th>内容</th></tr></thead>
+          <tbody>
+            <tr><th>最終判断</th><td>意見は誰でも言っていい。ただし、どう動くか決めるのはIGLの声。違う指示が2つ同時に出ないようにする</td></tr>
+            <tr><th>オーダーへの乗り方</th><td>オーダーが出たら全員で乗る。乗る人と乗らない人がいるのが一番危ない。全員でやるから、あとで作戦が良かったか振り返れる</td></tr>
+            <tr><th>報告する情報</th><td>敵の位置・人数の有利不利・敵のスペシャル・カウントと残り時間の4つに絞る。それ以外は、余裕があるときだけ</td></tr>
+            <tr><th>場所の呼び方</th><td>ステージごとに、よく使う場所の名前をそろえる。付録の<a href="#memo">メモ欄</a>に書き足していく（<a href="#map">マップ作戦ボード</a>にピンで立てて共有もできる）</td></tr>
+            <tr><th>振り返りのルール</th><td>直すのは1試合に1つ。「誰が悪いか」ではなく「次どうするか」で話す</td></tr>
+          </tbody>
+        </table>
       </div>
     </div>
   </section>
 
   <!-- 2 -->
-  <section id="during" class="s2">
+  <section id="before" class="s2">
     <div class="sec-head">
       <div class="num">2</div>
-      <div><h2>試合中</h2><p>コール＝情報を伝える／オーダー＝動きを決める</p></div>
+      <div><h2>試合前の準備</h2><p>ステージ・ルール・編成が決まったら、次の順番で考えて、チームに伝えます。</p></div>
     </div>
 
     <div class="card">
-      <h3>コール</h3>
-      <ul>
-        <li>短く、大まかな位置を伝える</li>
-        <li>「○○にやられた」だけで終わらせない</li>
-        <li>やられたらマップを開いて、味方の位置や塗り状況を伝える</li>
-        <li>スペシャルの溜まり具合を伝える（「○○すぐ溜まる」「3割」など）</li>
-      </ul>
-      <div class="say">
-        <div class="bubble ok"><em>OK</em>「右から2人来てる」</div>
-        <div class="bubble ng"><em>NG</em>「○○にやられた」だけで終わり</div>
-        <div class="bubble ok"><em>OK</em>「○○にやられた、マップ見ると左が塗られてる」</div>
-        <div class="bubble ok"><em>OK</em>「○○すぐ溜まる」「○○3割」</div>
+      <ol class="flow">
+        <li>
+          <b>編成を確認する</b>
+          <ul>
+            <li>味方と敵のスペシャル・サブの構成</li>
+            <li>敵の後衛（チャージャーなど射程の長いブキ）は誰か</li>
+            <li>味方のスペシャルで、一緒に使うと強い組み合わせはどれか</li>
+          </ul>
+        </li>
+        <li>
+          <b>勝ち方の方針を決める</b>
+          <div class="policy">
+            <div class="safe"><span>いのちだいじに</span>無理に前に出ず、人数有利を作ってから攻める</div>
+            <div class="go"><span>ガンガンいこうぜ</span>初動から積極的に前に出て、人数有利を取りにいく</div>
+          </div>
+        </li>
+        <li>
+          <b>初動の動き方を決める</b>
+          <ul>
+            <li>最初にどこを取りに行くか</li>
+            <li>誰がどのルートに行くか</li>
+            <li>初動でスペシャルを溜めて合わせるか</li>
+          </ul>
+        </li>
+        <li class="key">
+          <b>打開のプランを決める <span class="badge">ここが一番大事</span></b>
+          <ul>
+            <li>打開の起点にするスペシャル</li>
+            <li>攻め始める合図。例：「〇〇と〇〇が溜まったら行く」</li>
+            <li>味方が揃うまで待つか。待つなら、待っている間に塗ってスペシャルを溜める</li>
+          </ul>
+        </li>
+        <li>
+          <b>ルールごとの勝ち筋を確認する</b>（下の表）
+        </li>
+      </ol>
+    </div>
+
+    <div class="card">
+      <h3>ルールごとの勝ち筋</h3>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>ルール</th><th>勝ち筋の基本</th><th>IGLが決めておくこと</th></tr></thead>
+          <tbody>
+            <tr><th>ガチエリア</th><td>エリアを取って維持し、カウントを進める</td><td>取ったあとにどこまで前に出るか。取られたらどこから打開するか</td></tr>
+            <tr><th>ガチヤグラ</th><td>ヤグラに乗って進める。カンモンでは乗り続ける</td><td>誰が乗って誰が周りを守るか。カンモンでスペシャルを使うか</td></tr>
+            <tr><th>ガチホコ</th><td>ホコを持ってゴールへ運ぶ</td><td>誰がホコを持つか。左右どちらのルートで運ぶか。誰が道を作るか</td></tr>
+            <tr><th>ガチアサリ</th><td>アサリを集めてガチアサリを作り、敵のゴールへ入れる</td><td>誰がアサリを集めるか。攻めるタイミング。自陣ゴールを誰が守るか</td></tr>
+          </tbody>
+        </table>
       </div>
+      <p class="note">ステージごとの具体的な勝ち筋は、付録の「<a href="#memo">ルール別メモ</a>」にチームで書き足していきます。</p>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section id="during" class="s3">
+    <div class="sec-head">
+      <div class="num">3</div>
+      <div><h2>試合中にやること</h2><p>IGLがオーダーを出すのは、下の4つの場面が中心です。それ以外の場面ではコールだけにして、味方が自分で判断できるようにします。</p></div>
     </div>
 
     <div class="card">
-      <h3>オーダー</h3>
       <div class="timeline">
         <div class="phase">
-          <span class="label">試合開始</span>
-          <ul><li>決めた方針をもう一度伝える</li></ul>
+          <span class="label">初動</span>
+          <p><small class="muted">IGLが見ること：</small>試合前に決めた方針と初動の動き</p>
+          <div class="say">
+            <div class="bubble ok"><em>オーダー</em>「今回は無理せず人数有利作ってから行こう」</div>
+            <div class="bubble ok"><em>オーダー</em>「初動は前に出よう」</div>
+          </div>
         </div>
-        <div class="phase" style="margin-top:18px">
-          <span class="label">打開</span>
-          <ul>
-            <li>みんな揃うまでリスクを取らない</li>
-            <li>スペシャルを2つ溜める</li>
-          </ul>
+        <div class="phase">
+          <span class="label">人数有利</span>
+          <p><small class="muted">IGLが見ること：</small>押し込めるか。深追いして落ちると人数が戻る</p>
+          <div class="say">
+            <div class="bubble ok"><em>オーダー</em>「今のうちに前に出よう」</div>
+            <div class="bubble ok"><em>オーダー</em>「深追いしないで、ここで抑えよう」</div>
+          </div>
         </div>
-        <div class="phase" style="margin-top:18px">
+        <div class="phase">
+          <span class="label">人数不利・打開</span>
+          <p><small class="muted">IGLが見ること：</small>味方がバラバラに突っ込んでいないか。スペシャルは何人分溜まっているか</p>
+          <div class="say">
+            <div class="bubble ok"><em>オーダー</em>「いったん下がって仕切り直そう」</div>
+            <div class="bubble ok"><em>オーダー</em>「スペシャル合わせてから行こう」</div>
+          </div>
+        </div>
+        <div class="phase">
           <span class="label">終盤</span>
-          <ul><li>攻めるか守るかをはっきりさせる</li></ul>
+          <p><small class="muted">IGLが見ること：</small>カウントと残り時間。攻めるか守るか</p>
           <div class="ends">
-            <div class="lose"><small>負けている時</small><b>「スペ間に合わないから<br>みんなで攻める」</b></div>
-            <div class="win"><small>勝っている時</small><b>「引いて守ろう」</b></div>
+            <div class="lose"><small>負けている時</small><b>「ここでリードしないと時間足りない、全員で攻めよう」</b></div>
+            <div class="win"><small>勝っている時</small><b>「あと30秒、引いて守ろう」</b></div>
           </div>
         </div>
       </div>
     </div>
 
-    <div class="grid2">
-      <div class="card">
-        <h3>それ以外の場面</h3>
-        <p>しゃべりすぎず、自分のプレイに集中する。</p>
+    <div class="card">
+      <h3>全体を通して</h3>
+      <ul>
+        <li>コールは短く、位置は大まかに伝える。例：「右高台のチャージャーにやられた」「右から2人来てる」</li>
+        <li>「〇〇にやられた」だけで終わらせない。位置や人数も一緒に伝える</li>
+        <li>やられたらマップを開いて、味方の位置や塗り状況を伝える。ただし、敵の位置は常にマップに出るわけではない</li>
+        <li>欲しい情報は自分から聞く。例：「スペシャル何割？」「右に何人いる？」</li>
+        <li>作戦がうまくいかないときは、意地にならず方針を切り替える</li>
+        <li>喋りすぎて自分のプレイがおろそかになっていないか、ときどき気にする</li>
+      </ul>
+      <div class="say">
+        <div class="bubble ok"><em>OK</em>「右高台のチャージャーにやられた」</div>
+        <div class="bubble ng"><em>NG</em>「〇〇にやられた」だけで終わり</div>
       </div>
-      <div class="card">
-        <h3>作戦がうまくいかないとき</h3>
-        <p>意地にならずに方針を変える。</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- 3 -->
-  <section id="after" class="s3">
-    <div class="sec-head">
-      <div class="num">3</div>
-      <div><h2>試合後</h2><p>次の試合を良くするための振り返り</p></div>
-    </div>
-
-    <div class="card check">
-      <h3>振り返りチェック</h3>
-      <label><input type="checkbox"><span>1人1つ、直すところを決めた</span></label>
-      <label><input type="checkbox"><span>決めたプランを実行できたか確認した</span></label>
-      <label><input type="checkbox"><span>できなかった場合、次はどうするかを決めた</span></label>
-      <button class="reset" onclick="document.querySelectorAll('.check input').forEach(c=>c.checked=false)">チェックをリセット</button>
     </div>
   </section>
 
   <!-- 4 -->
-  <section id="map" class="s4">
+  <section id="after" class="s4">
     <div class="sec-head">
       <div class="num">4</div>
+      <div><h2>試合後にやること</h2><p>試合と試合の間に、次の3つを短く確認します。</p></div>
+    </div>
+
+    <div class="card">
+      <ol class="flow">
+        <li>
+          <b>直すことを1つ決める</b>
+          <ul>
+            <li>例：「打開でスペシャルを合わせる前に攻めた」「敵の位置のコールが遅かった」「人数不利で下がるのが遅かった」</li>
+            <li>あれもこれも直そうとすると、次の試合で何を意識すればいいか分からなくなる</li>
+          </ul>
+        </li>
+        <li>
+          <b>プランを全員で実行できたか確認する</b>
+          <ul>
+            <li>できていなかった → タイミングがずれたのか、合図が伝わっていなかったのか</li>
+            <li>できていたのに負けた → 作戦そのものを変える</li>
+          </ul>
+        </li>
+        <li>
+          <b>次の試合の方針を決める</b>
+          <ul>
+            <li>同じ方針でいくか、変えるかを、次の試合が始まる前に伝える</li>
+          </ul>
+        </li>
+      </ol>
+      <p class="note">振り返りでは、「誰が悪かったか」ではなく「次どうするか」で話します。雰囲気が悪くなると、コールもオーダーも減ってしまいます。</p>
+    </div>
+  </section>
+
+  <!-- 付録 -->
+  <section id="appendix" class="s5">
+    <div class="sec-head">
+      <div class="num">付</div>
+      <div><h2>付録</h2><p>チェックリスト・フレーズ集・ルール別メモ</p></div>
+    </div>
+
+    <div class="card check">
+      <h3>チェックリスト</h3>
+      <div class="grid3">
+        <div>
+          <h4>試合前</h4>
+          <label><input type="checkbox"><span>味方と敵の編成（スペシャル・サブ・敵の後衛）を確認した</span></label>
+          <label><input type="checkbox"><span>勝ち方の方針を伝えた</span></label>
+          <label><input type="checkbox"><span>初動の動きを伝えた</span></label>
+          <label><input type="checkbox"><span>打開の起点と合図を伝えた</span></label>
+          <label><input type="checkbox"><span>ルールごとの役割（乗る人・持つ人・守る人など）を決めた</span></label>
+        </div>
+        <div>
+          <h4>試合中</h4>
+          <label><input type="checkbox"><span>初動で方針をもう一度言った</span></label>
+          <label><input type="checkbox"><span>人数不利で「下がる・揃える」を言った</span></label>
+          <label><input type="checkbox"><span>終盤で「攻めるか守るか」を言った</span></label>
+        </div>
+        <div>
+          <h4>試合後</h4>
+          <label><input type="checkbox"><span>直すことを1つ決めた</span></label>
+          <label><input type="checkbox"><span>プランを実行できたか確認した</span></label>
+          <label><input type="checkbox"><span>次の試合の方針を伝えた</span></label>
+        </div>
+      </div>
+      <button class="reset" onclick="document.querySelectorAll('.check input').forEach(c=>c.checked=false)">チェックをリセット</button>
+    </div>
+
+    <div class="card">
+      <h3>場面別オーダーのフレーズ集</h3>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>場面</th><th>フレーズ</th></tr></thead>
+          <tbody>
+            <tr><th>初動</th><td>「今回はいのちだいじにでいこう」「初動は前に出よう」</td></tr>
+            <tr><th>人数有利</th><td>「今のうちに前でよう」「深追いしないで抑えよう」</td></tr>
+            <tr><th>人数不利</th><td>「いったん下がろう」「一人で行かないで」「揃うまで塗って溜めよう」</td></tr>
+            <tr><th>打開</th><td>「スペシャル合わせてから行こう」「〇〇溜まったら行くよ」「今行こう！」</td></tr>
+            <tr><th>終盤（負け）</th><td>「ここでリードしないと時間足りない、全員で攻めよう」</td></tr>
+            <tr><th>終盤（勝ち）</th><td>「あと30秒、引いて守ろう」</td></tr>
+            <tr><th>方針を切り替える</th><td>「作戦変えよう、次は〇〇でいこう」</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" id="memo">
+      <h3>ルール別メモ（チームで書き足す）</h3>
+      <div class="tbl-wrap">
+        <table class="tbl memo-tbl">
+          <thead><tr><th>ステージ</th><th>ルール</th><th>初動</th><th>打開ルート</th><th>場所の呼び方</th><th>メモ</th><th></th></tr></thead>
+          <tbody id="memoBody"></tbody>
+        </table>
+      </div>
+      <div class="bottombar">
+        <button class="btn" id="memoAdd">行を追加</button>
+        <span class="msg" id="memoMsg"></span>
+      </div>
+      <p class="note">入力した内容はこのブラウザに自動保存されます。打開ルートや場所の呼び方は、下の<a href="#map">マップ作戦ボード</a>に線やピンで書き込むと伝わりやすくなります。</p>
+    </div>
+  </section>
+
+  <!-- マップ作戦ボード -->
+  <section id="map" class="smap">
+    <div class="sec-head">
+      <div class="num">図</div>
       <div><h2>マップ作戦ボード</h2><p>場所の呼び方・打開ルートをマップに書き込んで話し合う</p></div>
     </div>
 
@@ -456,7 +643,7 @@
     </div>
   </section>
 
-  <footer>方針は最終的にIGLが決める／オーダーは全員で出して、全員で乗る</footer>
+  <footer>準備で8割決まる／コールは全員、オーダーはIGL／完璧より早く、全員でやり切る</footer>
 </div>
 
 <script>
@@ -912,6 +1099,50 @@
   };
 
   renderAll();
+})();
+
+// ルール別メモ (チームで書き足す表)。このブラウザに自動保存する
+(function(){
+  const KEY="igl-memo-v1";
+  const COLS=[["stage","例：ユノハナ"],["rule","例：エリア"],["start","初動"],["route","打開ルート"],["names","場所の呼び方"],["memo","メモ"]];
+  const body=document.getElementById("memoBody"),msg=document.getElementById("memoMsg");
+  const blankRow=()=>Object.fromEntries(COLS.map(([k])=>[k,""]));
+  let rows;
+  try{rows=JSON.parse(localStorage.getItem(KEY));}catch(e){rows=null;}
+  if(!Array.isArray(rows)||!rows.length)rows=[blankRow(),blankRow()];
+  rows=rows.slice(0,200).map(r=>Object.fromEntries(COLS.map(([k])=>[k,String((r&&r[k])||"").slice(0,300)])));
+  let timer=null;
+  function save(){
+    clearTimeout(timer);
+    timer=setTimeout(()=>{
+      try{localStorage.setItem(KEY,JSON.stringify(rows));msg.textContent="保存しました";setTimeout(()=>{msg.textContent="";},1200);}
+      catch(e){msg.textContent="ブラウザに保存できませんでした";}
+    },400);
+  }
+  function render(){
+    body.textContent="";
+    rows.forEach((r,i)=>{
+      const tr=document.createElement("tr");
+      COLS.forEach(([k,ph])=>{
+        const td=document.createElement("td"),inp=document.createElement("input");
+        inp.type="text";inp.value=r[k];inp.placeholder=ph;inp.maxLength=300;
+        inp.oninput=()=>{r[k]=inp.value;save();};
+        td.appendChild(inp);tr.appendChild(td);
+      });
+      const td=document.createElement("td"),rm=document.createElement("button");
+      rm.className="rm";rm.textContent="✕";rm.title="この行を消す";
+      rm.onclick=()=>{
+        if(COLS.some(([k])=>r[k].trim())&&!confirm("この行を消しますか？"))return;
+        rows.splice(i,1);if(!rows.length)rows.push(blankRow());save();render();
+      };
+      td.appendChild(rm);tr.appendChild(td);body.appendChild(tr);
+    });
+  }
+  document.getElementById("memoAdd").onclick=()=>{
+    rows.push(blankRow());save();render();
+    const inputs=body.querySelectorAll("tr:last-child input");if(inputs[0])inputs[0].focus();
+  };
+  render();
 })();
 
 // ログイン中の Discord ユーザーを表示
