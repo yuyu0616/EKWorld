@@ -67,8 +67,9 @@ async function clearFails() {
     await saveLock({ fails: 0, until: 0 });
 }
 
+// 全角 (日本語入力のまま打った「６ＹＹＮ」など)・小文字・空白・ハイフンの違いは気にしない
 function normalizeCode(code) {
-    const raw = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const raw = String(code || '').normalize('NFKC').toUpperCase().replace(/[^A-Z0-9]/g, '');
     return raw.match(/.{1,4}/g)?.join('-') || '';
 }
 
@@ -117,7 +118,7 @@ async function handle(req, action) {
         if (wait) return json({ error: `失敗が続いたため、${wait}分ほど待ってからお試しください。` }, 429);
         if (await sha256Hex(normalizeCode(body.code)) !== SETUP_CODE_SHA256) {
             await recordFail();
-            return json({ error: 'セットアップコードが違います。' }, 403);
+            return json({ error: 'セットアップコードが違います。コピーして貼り付けるか、半角の英数字で入力してください。' }, 403);
         }
         const rule = checkPasswordRule(body.password);
         if (rule) return json({ error: rule }, 400);
