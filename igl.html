@@ -174,6 +174,14 @@
   .pin .pl{background:rgba(20,18,28,.88);color:#fff;padding:1px 8px;border-radius:6px;font-size:12px;font-weight:700;white-space:nowrap}
   .pin .pl:empty{display:none}
   .pin.sel .pd{outline:3px solid #fff;outline-offset:2px}
+  /* 自由に引ける線 (打開ルートなど) */
+  .lines{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+  .lines .hit{pointer-events:stroke;cursor:pointer}
+  .mapbox.tool-line .lines .hit{pointer-events:none}
+  .mapbox.tool-line.has-img{cursor:crosshair}
+  #tools button.active{background:var(--cyan);border-color:var(--cyan);color:#1a1a1a}
+  .lineact{display:flex;gap:6px;flex-wrap:wrap}
+  .lineact.hidden{display:none}
   .side{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
   @media (max-width:700px){.side{grid-template-columns:1fr}}
   .mapbox{touch-action:none}
@@ -387,8 +395,8 @@
       <div class="steps">
         <div><b>①</b>ステージを選ぶ</div>
         <div><b>②</b>ルールを選ぶ（マップは自動で表示）</div>
-        <div><b>③</b>ピンの種類を選んでマップをクリック</div>
-        <div><b>④</b>名前を入れる。ピンはドラッグで移動</div>
+        <div><b>③</b>ピン：種類を選んでマップをクリック。名前を入れる・ドラッグで移動</div>
+        <div><b>④</b>線：「線」を選んでマップをなぞる（打開ルートなど）</div>
       </div>
 
       <div class="stage-tabs" id="tabs"></div>
@@ -398,7 +406,15 @@
       </div>
 
       <div class="toolbar">
-        <div class="types" id="types"><small>ピン：</small></div>
+        <div class="types" id="tools"><small>ツール：</small></div>
+        <div class="lineact hidden" id="lineact">
+          <button class="btn" id="undoLineBtn">1本戻す</button>
+          <button class="btn del" id="clearLinesBtn">線を全部消す</button>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="types" id="types"><small>種類・色：</small></div>
         <span class="sp"></span>
         <button class="btn hidden" id="resetImgBtn">ネットのマップに戻す</button>
         <button class="btn" id="imgBtn">自分の画像に差し替え</button>
@@ -416,7 +432,7 @@
             <button class="wide" id="zoomReset">全体</button>
             <button class="wide" id="fullBtn">全画面</button>
           </div>
-          <div class="zoomhint">ホイールでズーム／ドラッグで移動／クリックでピン</div>
+          <div class="zoomhint" id="zoomhint">ホイールでズーム／ドラッグで移動／クリックでピン</div>
         </div>
         <div class="side">
           <div class="box" id="editor"></div>
@@ -435,7 +451,8 @@
         <span class="msg" id="msg"></span>
       </div>
       <p class="note">マップ画像はInkipedia（splatoonwiki.org）の画像をネットから直接表示しています（© Nintendo）。表示にはネット接続が必要です。アップデートでステージが変わった場合は「自分の画像に差し替え」からスクショに差し替えられます（ドラッグ／Ctrl+Vも可）。</p>
-      <p class="note">ピンと画像はこのブラウザに自動保存されます。チームで共有するときは「全ステージを書き出し」でできたファイルを送り、受け取った人が「ファイルから読み込み」をします。Discordに貼るなら「PNGで保存」が便利です。</p>
+      <p class="note">線は「線」ツールでマップをなぞると引けます（終わりに矢印が付きます）。線を消すときは「ピン」ツールに戻して線をクリックし、「この線を削除」かDeleteキーで消します。</p>
+      <p class="note">ピン・線と画像はこのブラウザに自動保存されます。チームで共有するときは「全ステージを書き出し」でできたファイルを送り、受け取った人が「ファイルから読み込み」をします。Discordに貼るなら「PNGで保存」が便利です。</p>
     </div>
   </section>
 
@@ -471,17 +488,26 @@
   const $=id=>document.getElementById(id);
   const mapbox=$("mapbox");
 
-  function blank(){const s={};STAGES.forEach(([id])=>s[id]={img:null,pins:[]});return {mode:"tw",stages:s};}
+  function blank(){const s={};STAGES.forEach(([id])=>s[id]={img:null,pins:[],lines:[]});return {mode:"tw",stages:s};}
+  // 線: { id, type(色), pts: [[x%, y%], ...] }
+  function normLines(a){
+    if(!Array.isArray(a))return [];
+    return a.filter(l=>l&&Array.isArray(l.pts)).map(l=>({id:l.id||uid(),type:TYPES[l.type]?l.type:"dakai",
+      pts:l.pts.filter(q=>Array.isArray(q)&&isFinite(q[0])&&isFinite(q[1])).slice(0,800).map(q=>[clamp(+q[0]),clamp(+q[1])])}))
+      .filter(l=>l.pts.length>=2);
+  }
   function normalize(d){
     const b=blank();
     if(d&&MODES.some(m=>m[0]===d.mode))b.mode=d.mode;
     if(d&&d.stages){for(const id in b.stages){const s=d.stages[id];
       if(s){b.stages[id]={img:typeof s.img==="string"?s.img:null,
         pins:Array.isArray(s.pins)?s.pins.filter(p=>p&&isFinite(p.x)&&isFinite(p.y)).map(p=>({
-          id:p.id||uid(),x:+p.x,y:+p.y,type:TYPES[p.type]?p.type:"memo",label:String(p.label||"")})):[]};}}}
+          id:p.id||uid(),x:+p.x,y:+p.y,type:TYPES[p.type]?p.type:"memo",label:String(p.label||"")})):[],
+        lines:normLines(s.lines)};}}}
     return b;
   }
   function uid(){return Math.random().toString(36).slice(2,9);}
+  function clamp(v){return Math.max(0,Math.min(100,v));}
   function load(){try{return normalize(JSON.parse(localStorage.getItem(KEY)));}catch(e){return blank();}}
   function save(){
     try{localStorage.setItem(KEY,JSON.stringify(state));msg("");}
@@ -489,10 +515,11 @@
   }
   function msg(t){$("msg").textContent=t;}
 
-  let state=load(), cur=STAGES[0][0], curType="name", sel=null;
+  let state=load(), cur=STAGES[0][0], curType="name", sel=null, tool="pin", lineType="dakai";
   const stage=()=>state.stages[cur];
   const stageName=()=>STAGES.find(s=>s[0]===cur)[1];
   const selPin=()=>stage().pins.find(p=>p.id===sel);
+  const selLine=()=>stage().lines.find(l=>l.id===sel);
   const isCustom=()=>!!stage().img;
   const imgSrc=()=>stage().img||BASE+MAPS[cur][state.mode];
   function renderModes(){
@@ -506,7 +533,6 @@
     t.style.opacity=isCustom()?".4":"1";
     $("resetImgBtn").classList.toggle("hidden",!isCustom());
   }
-  const clamp=v=>Math.max(0,Math.min(100,v));
 
   /* ---------- render ---------- */
   function renderTabs(){
@@ -514,23 +540,90 @@
     STAGES.forEach(([id,name])=>{
       const b=document.createElement("button");
       b.textContent=name;
-      const n=state.stages[id].pins.length;
+      const n=state.stages[id].pins.length+state.stages[id].lines.length;
       if(n){const c=document.createElement("span");c.className="cnt";c.textContent=n;b.appendChild(c);}
       if(id===cur)b.className="active";
       b.onclick=()=>{cur=id;sel=null;view.z=1;view.x=0;view.y=0;renderAll();};
       t.appendChild(b);
     });
   }
+  function renderTools(){
+    const t=$("tools");t.querySelectorAll("button").forEach(b=>b.remove());
+    [["pin","📍 ピン"],["line","✏️ 線"]].forEach(([k,n])=>{
+      const b=document.createElement("button");b.textContent=n;
+      if(k===tool)b.className="active";
+      b.onclick=()=>{tool=k;if(k==="line")sel=null;renderAll();};
+      t.appendChild(b);
+    });
+    $("lineact").classList.toggle("hidden",tool!=="line");
+    $("undoLineBtn").disabled=!stage().lines.length;
+    $("clearLinesBtn").disabled=!stage().lines.length;
+    mapbox.classList.toggle("tool-line",tool==="line");
+    $("zoomhint").textContent=tool==="line"?"ドラッグで線を引く／ホイールでズーム":"ホイールでズーム／ドラッグで移動／クリックでピン";
+  }
   function renderTypes(){
     const t=$("types");t.querySelectorAll("button").forEach(b=>b.remove());
+    // 線ツールのとき・線を選んでいるときは線の色、それ以外はピンの種類
+    const forLine=tool==="line"||!!selLine();
+    const current=selLine()?selLine().type:(tool==="line"?lineType:curType);
     for(const k in TYPES){
       const b=document.createElement("button");
       const i=document.createElement("i");i.style.background=TYPES[k].color;
       b.appendChild(i);b.appendChild(document.createTextNode(TYPES[k].label));
-      if(k===curType)b.className="active";
-      b.onclick=()=>{curType=k;const p=selPin();if(p){p.type=k;save();}renderAll();};
+      if(k===current)b.className="active";
+      b.onclick=()=>{
+        const l=selLine(),p=selPin();
+        if(l){l.type=k;lineType=k;save();}
+        else if(forLine){lineType=k;}
+        else{curType=k;if(p){p.type=k;save();}}
+        renderAll();
+      };
       t.appendChild(b);
     }
+  }
+
+  /* ---------- 線 ---------- */
+  const SVGNS="http://www.w3.org/2000/svg";
+  // 点の列をなめらかな線にする (画面とPNGで同じ形にする)
+  function tracePath(pts,ops){
+    ops.move(pts[0][0],pts[0][1]);
+    for(let i=1;i<pts.length-1;i++){
+      const [x,y]=pts[i],[nx,ny]=pts[i+1];
+      ops.quad(x,y,(x+nx)/2,(y+ny)/2);
+    }
+    const last=pts[pts.length-1];ops.line(last[0],last[1]);
+  }
+  function pathD(pts,W,H){
+    const sp=pts.map(([x,y])=>[x/100*W,y/100*H]);const d=[];const f=v=>Math.round(v*10)/10;
+    tracePath(sp,{move:(x,y)=>d.push("M"+f(x)+" "+f(y)),line:(x,y)=>d.push("L"+f(x)+" "+f(y)),
+      quad:(cx,cy,x,y)=>d.push("Q"+f(cx)+" "+f(cy)+" "+f(x)+" "+f(y))});
+    return d.join("");
+  }
+  const lineWidth=W=>Math.max(3,W/170);
+  function svgEl(name,attrs){const e=document.createElementNS(SVGNS,name);for(const k in attrs)e.setAttribute(k,attrs[k]);return e;}
+  function renderLines(inner,img){
+    const old=inner.querySelector(".lines");if(old)old.remove();
+    const W=img.naturalWidth,H=img.naturalHeight;if(!W||!H)return;
+    const svg=svgEl("svg",{class:"lines",viewBox:"0 0 "+W+" "+H});
+    const defs=svgEl("defs",{});
+    for(const k in TYPES){
+      const m=svgEl("marker",{id:"arrow-"+k,viewBox:"0 0 10 10",refX:"6",refY:"5",markerWidth:"3.2",markerHeight:"3.2",orient:"auto-start-reverse",markerUnits:"strokeWidth"});
+      m.appendChild(svgEl("path",{d:"M0,0 L10,5 L0,10 z",fill:TYPES[k].color}));defs.appendChild(m);
+    }
+    svg.appendChild(defs);
+    const sw=lineWidth(W);
+    stage().lines.forEach(l=>{
+      const d=pathD(l.pts,W,H);
+      if(l.id===sel)svg.appendChild(svgEl("path",{d,fill:"none",stroke:"#fff","stroke-width":sw*2.2,"stroke-linecap":"round","stroke-linejoin":"round"}));
+      svg.appendChild(svgEl("path",{d,fill:"none",stroke:"rgba(0,0,0,.45)","stroke-width":sw*1.5,"stroke-linecap":"round","stroke-linejoin":"round"}));
+      svg.appendChild(svgEl("path",{d,fill:"none",stroke:TYPES[l.type].color,"stroke-width":sw,"stroke-linecap":"round","stroke-linejoin":"round","marker-end":"url(#arrow-"+l.type+")"}));
+      // クリックしやすいように、太い透明な線を重ねる
+      const hit=svgEl("path",{d,fill:"none",stroke:"transparent","stroke-width":sw*5,class:"hit"});
+      hit.addEventListener("pointerdown",e=>{if(tool!=="pin")return;e.stopPropagation();e.preventDefault();sel=l.id;renderAll();});
+      svg.appendChild(hit);
+    });
+    svg.appendChild(svgEl("path",{class:"drawing",fill:"none",stroke:TYPES[lineType].color,"stroke-width":sw,"stroke-linecap":"round","stroke-linejoin":"round"}));
+    img.after(svg);
   }
   function pinEl(p,i){
     const el=document.createElement("div");
@@ -572,8 +665,9 @@
       mapbox.appendChild(d);
     };
     const inner=document.createElement("div");inner.className="mapinner";
-    img.onload=()=>applyView();
+    img.onload=()=>{renderLines(inner,img);applyView();};
     img.src=imgSrc();inner.appendChild(img);
+    if(img.complete&&img.naturalWidth)renderLines(inner,img);
     st.pins.forEach((p,i)=>inner.appendChild(pinEl(p,i)));
     mapbox.appendChild(inner);
     applyView();
@@ -621,11 +715,20 @@
   window.addEventListener("resize",()=>applyView());
   function renderEditor(){
     const ed=$("editor");ed.innerHTML="";
-    const p=selPin();
+    const p=selPin(),l=selLine();
     const h=document.createElement("h4");
-    if(!p){h.textContent="ピンを選ぶと編集できます";ed.appendChild(h);
+    if(l){
+      h.textContent="線（"+TYPES[l.type].label+"の色）";ed.appendChild(h);
       const s=document.createElement("p");s.className="note";s.style.marginTop="0";
-      s.textContent="マップをクリックすると、選んでいる種類のピンが立ちます。ピンはルールを切り替えても残ります。";
+      s.textContent="上の「種類・色」で色を変えられます。";ed.appendChild(s);
+      const del=document.createElement("button");del.className="btn del";del.textContent="この線を削除";
+      del.onclick=removeSel;ed.appendChild(del);return;
+    }
+    if(!p){h.textContent=tool==="line"?"線を引くモードです":"ピンを選ぶと編集できます";ed.appendChild(h);
+      const s=document.createElement("p");s.className="note";s.style.marginTop="0";
+      s.textContent=tool==="line"
+        ?"マップをなぞると、選んでいる色で線が引けます（終わりに矢印が付きます）。地図を動かすときや線を消すときは「ピン」に戻してください。"
+        :"マップをクリックすると、選んでいる種類のピンが立ちます。線はクリックすると選べます。ピンと線はルールを切り替えても残ります。";
       ed.appendChild(s);return;}
     const idx=stage().pins.indexOf(p)+1;
     h.textContent="ピン "+idx+"（"+TYPES[p.type].label+"）";ed.appendChild(h);
@@ -652,13 +755,47 @@
       ul.appendChild(li);
     });
   }
-  function renderAll(){renderTabs();renderModes();renderTypes();renderMap();renderList();return renderEditor();}
+  function renderAll(){renderTabs();renderModes();renderTools();renderTypes();renderMap();renderList();return renderEditor();}
 
   /* ---------- actions ---------- */
-  function removeSel(){const st=stage();st.pins=st.pins.filter(p=>p.id!==sel);sel=null;save();renderAll();}
+  function removeSel(){const st=stage();st.pins=st.pins.filter(p=>p.id!==sel);st.lines=st.lines.filter(l=>l.id!==sel);sel=null;save();renderAll();}
+  $("undoLineBtn").onclick=()=>{const st=stage();if(!st.lines.length)return;const l=st.lines.pop();if(sel===l.id)sel=null;save();renderAll();};
+  $("clearLinesBtn").onclick=()=>{
+    if(!stage().lines.length||!confirm(stageName()+" の線をすべて消します。よろしいですか？"))return;
+    stage().lines=[];sel=null;save();renderAll();
+  };
+
+  // 線ツール: なぞったところに線を引く
+  function startLine(e,img){
+    const r=img.getBoundingClientRect();
+    const toPt=ev=>[clamp((ev.clientX-r.left)/r.width*100),clamp((ev.clientY-r.top)/r.height*100)];
+    const pts=[toPt(e)];
+    const svg=mapbox.querySelector(".lines"),live=svg&&svg.querySelector(".drawing");
+    const W=img.naturalWidth,H=img.naturalHeight;
+    if(live)live.setAttribute("stroke",TYPES[lineType].color);
+    mapbox.setPointerCapture(e.pointerId);
+    const move=ev=>{
+      const evs=ev.getCoalescedEvents?ev.getCoalescedEvents():[ev];
+      (evs.length?evs:[ev]).forEach(x=>{
+        const q=toPt(x),last=pts[pts.length-1];
+        if(Math.hypot((q[0]-last[0])*r.width,(q[1]-last[1])*r.height)/100>=3)pts.push(q);
+      });
+      if(live&&pts.length>1)live.setAttribute("d",pathD(pts,W,H));
+    };
+    const up=()=>{
+      mapbox.removeEventListener("pointermove",move);mapbox.removeEventListener("pointerup",up);mapbox.removeEventListener("pointercancel",up);
+      if(live)live.setAttribute("d","");
+      if(pts.length<2)return;
+      const round=v=>Math.round(v*100)/100;
+      stage().lines.push({id:uid(),type:lineType,pts:pts.slice(0,800).map(([x,y])=>[round(x),round(y)])});
+      save();renderAll();
+    };
+    mapbox.addEventListener("pointermove",move);mapbox.addEventListener("pointerup",up);mapbox.addEventListener("pointercancel",up);
+  }
 
   mapbox.addEventListener("pointerdown",e=>{
     const img=mapbox.querySelector(".mapinner img");if(!img||e.button>0)return;
+    if(tool==="line"){e.preventDefault();startLine(e,img);return;}
     const sx=e.clientX,sy=e.clientY,vx=view.x,vy=view.y;let moved=false;
     mapbox.setPointerCapture(e.pointerId);
     const move=ev=>{
@@ -669,6 +806,7 @@
       mapbox.removeEventListener("pointermove",move);mapbox.removeEventListener("pointerup",up);
       mapbox.removeEventListener("pointercancel",up);mapbox.classList.remove("panning");
       if(moved||ev.type==="pointercancel")return;
+      if(sel&&selLine()){sel=null;renderAll();return;}
       const r=img.getBoundingClientRect();
       const p={id:uid(),x:clamp((ev.clientX-r.left)/r.width*100),y:clamp((ev.clientY-r.top)/r.height*100),type:curType,label:""};
       stage().pins.push(p);sel=p.id;save();
@@ -717,6 +855,25 @@
       const c=document.createElement("canvas");c.width=im.width;c.height=im.height;
       const g=c.getContext("2d");g.drawImage(im,0,0);
       const R=Math.max(12,Math.round(c.width/70)),fs=Math.round(R*0.95);
+      // 線 (ピンの下に描く)
+      const sw=lineWidth(c.width);
+      st.lines.forEach(l=>{
+        const pts=l.pts.map(([x,y])=>[x/100*c.width,y/100*c.height]);
+        const stroke=(color,width)=>{
+          g.beginPath();
+          tracePath(pts,{move:(x,y)=>g.moveTo(x,y),line:(x,y)=>g.lineTo(x,y),quad:(cx,cy,x,y)=>g.quadraticCurveTo(cx,cy,x,y)});
+          g.strokeStyle=color;g.lineWidth=width;g.lineCap="round";g.lineJoin="round";g.stroke();
+        };
+        stroke("rgba(0,0,0,.45)",sw*1.5);stroke(TYPES[l.type].color,sw);
+        // 終わりの矢印
+        const [x2,y2]=pts[pts.length-1];
+        let k=pts.length-2;while(k>0&&Math.hypot(x2-pts[k][0],y2-pts[k][1])<sw*2)k--;
+        const a=Math.atan2(y2-pts[k][1],x2-pts[k][0]),L=sw*3.2;
+        g.beginPath();g.moveTo(x2+Math.cos(a)*L*0.4,y2+Math.sin(a)*L*0.4);
+        g.lineTo(x2+Math.cos(a+2.5)*L*0.6,y2+Math.sin(a+2.5)*L*0.6);
+        g.lineTo(x2+Math.cos(a-2.5)*L*0.6,y2+Math.sin(a-2.5)*L*0.6);
+        g.closePath();g.fillStyle=TYPES[l.type].color;g.fill();
+      });
       st.pins.forEach((p,i)=>{
         const x=p.x/100*c.width,y=p.y/100*c.height;
         g.beginPath();g.arc(x,y,R,0,Math.PI*2);g.fillStyle=TYPES[p.type].color;g.fill();
@@ -750,8 +907,8 @@
   };
   $("resetImgBtn").onclick=()=>{stage().img=null;save();renderAll();};
   $("clearBtn").onclick=()=>{
-    if(!confirm(stageName()+" のピン（と差し替えた画像）をすべて消します。よろしいですか？"))return;
-    state.stages[cur]={img:null,pins:[]};sel=null;save();renderAll();
+    if(!confirm(stageName()+" のピン・線（と差し替えた画像）をすべて消します。よろしいですか？"))return;
+    state.stages[cur]={img:null,pins:[],lines:[]};sel=null;save();renderAll();
   };
 
   renderAll();
