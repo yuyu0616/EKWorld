@@ -18,8 +18,8 @@ const FlipImage = (() => {
         card: '#ffffff',
         line: '#efe7f3'
     };
-    const CARD_W = 520;
-    const CARD_H = 416; // 横:縦 = 5:4
+    const CARD_W = 560;
+    const CARD_H = 380; // 横長の手書き (16:9) に合わせた形
 
     function font(size, weight = 900) {
         return `${weight} ${size}px ${FONT}`;
@@ -227,7 +227,7 @@ const FlipImage = (() => {
     async function renderCard(p, info = {}) {
         await ready();
         const margin = 48, headerH = 170, footerH = 56;
-        const cw = 960, ch = 768;
+        const cw = 1024, ch = 690;
         const w = cw + margin * 2;
         const h = headerH + ch + footerH + margin / 2;
         const canvas = document.createElement('canvas');

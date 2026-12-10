@@ -342,7 +342,8 @@ const flipApp = {
             li.classList.toggle('active', li.dataset.stage === stage);
             li.classList.toggle('done', i < order.indexOf(stage));
         });
-        document.body.classList.toggle('wide', stage === 'reveal');
+        // 回答画面 (手書きを大きく) とフリップ画面は横幅を広く使う
+        document.body.classList.toggle('wide', stage === 'answer' || stage === 'reveal');
         if (this.renderedStage === stage) return;
 
         order.forEach(name => {
@@ -512,7 +513,7 @@ const flipApp = {
         const n = grid.children.length;
         if (!n) return;
         const gap = width < 480 ? 12 : 16;
-        const ratio = 0.8; // 高さ / 幅
+        const ratio = 0.68; // 高さ / 幅 (横長の手書きが大きく見えるように)
         const fullscreen = !!document.fullscreenElement;
         const top = grid.getBoundingClientRect().top - board.getBoundingClientRect().top;
         const availH = fullscreen
