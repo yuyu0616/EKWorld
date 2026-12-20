@@ -520,6 +520,25 @@
         .member-chip.me { border-color: var(--secondary); }
         .member-chip.removable { padding-right: 6px; }
         .member-chip.offline { opacity: 0.6; border-style: dashed; }
+
+        /* GM (進行役) */
+        [hidden] { display: none !important; }
+        .lead-text { margin: 0; color: var(--muted); font-weight: 700; font-size: 14px; }
+        .gm-status { font-weight: 800; margin: 0 0 12px; }
+        .gm-status b { color: var(--primary); }
+        .gm-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+        .gm-mode { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border: 2px solid var(--line-strong);
+            border-radius: var(--radius-md); cursor: pointer; background: var(--surface-soft); }
+        .gm-mode input { position: absolute; opacity: 0; pointer-events: none; }
+        .gm-mode b { font-size: 15px; }
+        .gm-mode span { font-size: 12px; color: var(--muted); font-weight: 700; }
+        .gm-mode.on { border-color: var(--primary); background: #fff0f4; box-shadow: var(--ring); }
+        .gm-mode.locked { cursor: default; opacity: 0.75; }
+        .gm-wait { text-align: center; font-weight: 800; font-size: 14px; color: var(--muted); padding: 12px 14px;
+            border: 2px dashed var(--line-strong); border-radius: var(--radius-md); margin: 12px 0 0; background: var(--surface-soft); }
+        .room-bar .gm-label { color: var(--muted); font-size: 14px; }
+        .room-bar .gm-label b { color: var(--primary); }
+        @media (max-width: 480px) { .gm-modes { grid-template-columns: 1fr; } }
         .remove-btn {
             width: 22px;
             height: 22px;
@@ -581,6 +600,7 @@
     <template id="tpl-room">
         <div class="room-bar">
             <div>ルーム: <span class="room-id" id="display-room-id"></span></div>
+            <div class="gm-label" id="gm-label" hidden>🎤 GM: <b id="gm-label-name"></b></div>
             <div>あなた: <span id="display-name"></span> <button class="link-btn" id="leave-btn">退出</button></div>
         </div>
 
@@ -594,12 +614,23 @@
         <section class="screen" id="screen-question" hidden>
             <div class="flip-panel">
                 <h2 class="screen-title">第<span class="round-no"></span>問のお題を出そう</h2>
-                <div class="input-group">
+                <div class="input-group" id="question-input-group">
                     <label for="questionInput">お題</label>
                     <input type="text" id="questionInput" class="flip-input" maxlength="100" placeholder="例: 好きな食べ物は？">
                 </div>
                 <button class="btn" id="set-question-btn" style="width: 100%; background-color: var(--secondary);">このお題で回答スタート！</button>
-                <p class="screen-note">お題を決めると、全員が回答画面に進みます</p>
+                <p class="screen-note" id="question-note">お題を決めると、全員が回答画面に進みます</p>
+                <p class="gm-wait" id="question-wait" hidden></p>
+            </div>
+            <div class="flip-panel" id="gm-panel">
+                <h3>🎤 GM（進行役）</h3>
+                <p class="gm-status" id="gm-status"></p>
+                <select id="gm-select" class="flip-input" aria-label="GMを選ぶ"></select>
+                <div class="gm-modes" id="gm-modes">
+                    <label class="gm-mode" data-plays="1"><input type="radio" name="gm-mode" value="play"><b>🙋 回答にも参加する</b><span>GMも回答し、GMのカードも並びます</span></label>
+                    <label class="gm-mode" data-plays="0"><input type="radio" name="gm-mode" value="host"><b>🎤 進行に専念する</b><span>GMは回答せず、フリップを開いて進めます</span></label>
+                </div>
+                <p class="member-note" id="gm-note"></p>
             </div>
             <div class="flip-panel">
                 <h3>参加しているメンバー（<span id="member-count"></span>人）</h3>
@@ -616,7 +647,12 @@
                 <div class="question-text" id="answer-question"></div>
             </div>
 
-            <div class="flip-panel">
+            <div class="flip-panel" id="gm-host-panel" hidden>
+                <h3>🎤 あなたはGM（進行役）です</h3>
+                <p class="lead-text">今回は回答せず、進行に専念します。みんなの回答がそろったら「みんなのフリップへ」で進めて、フリップを開きましょう。</p>
+            </div>
+
+            <div class="flip-panel" id="answer-panel">
                 <h3>あなたの回答</h3>
                 <div class="mode-tabs" id="mode-tabs">
                     <button type="button" class="mode-tab" data-mode="text">⌨ テキスト</button>
@@ -650,9 +686,10 @@
                 <div class="progress-text" id="answer-progress"></div>
                 <ul class="member-list" id="answer-members"></ul>
                 <button class="btn" id="go-reveal-btn" style="width: 100%; margin-top: 16px; background-color: #f59e0b;">みんなのフリップへ →</button>
-                <div class="nav-links">
+                <div class="nav-links" id="answer-nav">
                     <button class="link-btn" id="back-question-btn">← お題を変更する</button>
                 </div>
+                <p class="gm-wait" id="answer-wait" hidden></p>
             </div>
         </section>
 
@@ -673,14 +710,15 @@
                     <button class="btn btn-sm" id="fullscreen-btn" style="background-color: #64748b;">⛶ 全画面</button>
                     <button class="btn btn-sm" id="save-board-btn" style="background-color: var(--mint);">💾 画像で保存</button>
                 </div>
-                <p class="progress-text" style="font-size: 13px; margin-top: 12px;">カードをタップでオープン、オープン済みのカードをタップで大きく表示</p>
+                <p class="progress-text" id="reveal-hint" style="font-size: 13px; margin-top: 12px;">カードをタップでオープン、オープン済みのカードをタップで大きく表示</p>
                 <div class="cards-grid" id="cards-grid"></div>
             </div>
 
             <button class="btn" id="next-round-btn" style="width: 100%; background-color: var(--secondary);">次のお題へ →</button>
-            <div class="nav-links">
+            <div class="nav-links" id="reveal-nav">
                 <button class="link-btn" id="back-answer-btn">← 回答画面にもどる</button>
             </div>
+            <p class="gm-wait" id="reveal-wait" hidden></p>
         </section>
     </template>
 

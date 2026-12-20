@@ -7,7 +7,7 @@
  */
 (function (root) {
     function emptyState() {
-        return { gen: 0, round: 1, question: null, stage: null, owner: null, players: {}, reveal: {}, seen: {} };
+        return { gen: 0, round: 1, question: null, stage: null, owner: null, gm: null, players: {}, reveal: {}, seen: {} };
     }
 
     function normalize(s) {
@@ -19,6 +19,7 @@
             question: s.question && typeof s.question === 'object' ? s.question : null,
             stage: s.stage && typeof s.stage === 'object' ? s.stage : null,
             owner: s.owner && typeof s.owner === 'object' ? s.owner : null,
+            gm: s.gm && typeof s.gm === 'object' ? s.gm : null,
             players: s.players && typeof s.players === 'object' ? s.players : {},
             reveal: s.reveal && typeof s.reveal === 'object' ? s.reveal : {},
             seen: s.seen && typeof s.seen === 'object' ? s.seen : {}
@@ -94,6 +95,7 @@
             question: lww(a.question, b.question),
             stage: lwwRound(a.stage, b.stage),
             owner: lww(a.owner, b.owner),
+            gm: lww(a.gm, b.gm),          // GM (進行役): { name, plays: 回答にも参加するか, at }
             players,
             reveal,
             seen
