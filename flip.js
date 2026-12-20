@@ -90,6 +90,53 @@ const flipApp = {
         return this.ownerName() === this.playerName;
     },
 
+    /**
+     * GM (進行役)。ルームに残っていて画面を開いている間だけ有効。
+     * いなくなったら GM なしに戻り、全員が進行できる (進行が止まらないように)
+     */
+    gmName() {
+        const gm = this.state.gm;
+        if (!gm || !gm.name) return null;
+        const p = this.state.players[gm.name];
+        return p && !p.left && this.isOnline(gm.name) ? gm.name : null;
+    },
+
+    // GM も回答に参加するか (進行に専念する場合は false)
+    gmPlays() {
+        return !this.state.gm || this.state.gm.plays !== false;
+    },
+
+    isGM() {
+        return this.gmName() === this.playerName;
+    },
+
+    // お題・画面の切り替え・フリップを開く操作ができるか (GM がいれば GM だけ)
+    canControl() {
+        return !this.gmName() || this.isGM();
+    },
+
+    // GM を決め直せるか (GM がいなければ誰でも、いれば GM 本人と部屋主)
+    canEditGM() {
+        return !this.gmName() || this.isGM() || this.isOwner();
+    },
+
+    // 回答する人 (進行に専念する GM は除く)
+    answerers() {
+        const gm = this.gmName();
+        return this.activePlayers().filter(p => !(gm && p.name === gm && !this.gmPlays()));
+    },
+
+    // 自分は回答しない GM か
+    isHostOnly() {
+        return this.isGM() && !this.gmPlays();
+    },
+
+    requireControl() {
+        if (this.canControl()) return true;
+        alert(`進行は GM（${this.gmName()}）が行います。`);
+        return false;
+    },
+
     hasAnswer(p) {
         return !!p && !p.left && p.submitted && p.round === this.state.round;
     },
@@ -175,13 +222,18 @@ const flipApp = {
         on('cards-grid', 'click', e => {
             const card = e.target.closest('.flip-card');
             if (!card || card.classList.contains('disabled')) return;
-            // ふせているカード → オープン / オープン済みのカード → 大きく表示
+            // ふせているカード → オープン (GM がいれば GM だけ) / オープン済みのカード → 大きく表示 (誰でも)
             if (this.isOpen(card.dataset.name)) this.openZoom(card.dataset.name);
-            else this.toggleCard(card.dataset.name);
+            else if (this.canControl()) this.toggleCard(card.dataset.name);
         });
         on('fullscreen-btn', 'click', () => this.toggleFullscreen());
         on('save-board-btn', 'click', e => this.saveBoardImage(e.currentTarget));
         on('remove-offline-btn', 'click', () => this.removeOfflineMembers());
+        on('gm-select', 'change', e => this.setGM(e.target.value || null));
+        on('gm-modes', 'click', e => {
+            const opt = e.target.closest('.gm-mode');
+            if (opt) { e.preventDefault(); this.setGMPlays(opt.dataset.plays === '1'); }
+        });
         ['member-list', 'answer-members'].forEach(id => on(id, 'click', e => {
             const btn = e.target.closest('.remove-btn');
             if (btn) this.removeMember(btn.dataset.name);
@@ -310,21 +362,23 @@ const flipApp = {
             this.renderedRound = this.state.round;
         }
 
-        const players = this.activePlayers();
+        const members = this.activePlayers();
+        const players = this.answerers();
         const answered = players.filter(p => this.hasAnswer(p));
         const opened = answered.filter(p => this.isOpen(p.name));
 
         // お題画面: メンバー一覧
-        document.getElementById('member-count').textContent = players.length;
+        document.getElementById('member-count').textContent = members.length;
         const owner = this.isOwner();
-        this.renderMembers('member-list', players, p => this.isOnline(p.name), () => '', owner);
-        this.renderMemberNote(players, owner);
-        // 回答画面: 回答状況
+        this.renderMembers('member-list', members, p => this.isOnline(p.name), () => '', owner);
+        this.renderMemberNote(members, owner);
+        // 回答画面: 回答状況 (進行に専念する GM は数えない)
         document.getElementById('answer-progress').textContent = `回答済み ${answered.length} / ${players.length} 人`;
         this.renderMembers('answer-members', players, p => this.hasAnswer(p), p => (this.hasAnswer(p) ? '✔ ' : '… '), owner);
 
         document.getElementById('progress-text').textContent =
             `回答済み ${answered.length} / ${players.length} 人　・　オープン ${opened.length} 枚`;
+        this.renderGM(members);
 
         document.getElementById('reveal-all-btn').disabled = answered.length === 0 || opened.length === answered.length;
         document.getElementById('save-board-btn').disabled = opened.length === 0;
@@ -369,6 +423,7 @@ const flipApp = {
         const ul = document.getElementById(id);
         ul.textContent = '';
         const owner = this.ownerName();
+        const gm = this.gmName();
         players.forEach(p => {
             const isMe = p.name === this.playerName;
             const online = this.isOnline(p.name);
@@ -378,7 +433,7 @@ const flipApp = {
             li.classList.toggle('me', isMe);
             li.classList.toggle('offline', !online);
             const label = document.createElement('span');
-            label.textContent = (p.name === owner ? '👑 ' : '') + prefix(p) + p.name
+            label.textContent = (p.name === owner ? '👑 ' : '') + (p.name === gm ? '🎤 ' : '') + prefix(p) + p.name
                 + (isMe ? '（あなた）' : '') + (online ? '' : '（オフライン）');
             li.title = p.name === owner ? '部屋主' : (online ? '' : 'しばらく画面を開いていません');
             li.appendChild(label);
@@ -396,6 +451,105 @@ const flipApp = {
             }
             ul.appendChild(li);
         });
+    },
+
+    // GM の欄と、GM がいるときの進行ボタンの表示切り替え
+    renderGM(members) {
+        const gm = this.gmName();
+        const plays = this.gmPlays();
+        const control = this.canControl();
+        const canEdit = this.canEditGM();
+
+        document.getElementById('gm-label').hidden = !gm;
+        document.getElementById('gm-label-name').textContent = gm ? `${gm}（${plays ? '回答にも参加' : '進行に専念'}）` : '';
+
+        const status = document.getElementById('gm-status');
+        status.textContent = '';
+        if (gm) {
+            status.append('GM：');
+            const b = document.createElement('b'); b.textContent = gm + (gm === this.playerName ? '（あなた）' : ''); status.append(b);
+            status.append(plays ? '　🙋 回答にも参加する' : '　🎤 進行に専念する');
+        } else {
+            status.textContent = 'GMはいません（全員がお題を出したり、フリップを開いたりできます）';
+        }
+
+        // GM を選ぶ (GM がいなければ誰でも、いれば GM 本人と部屋主)
+        const sel = document.getElementById('gm-select');
+        const want = ['', ...members.map(p => p.name)].join('\n');
+        if (sel.dataset.options !== want) {
+            sel.textContent = '';
+            const none = document.createElement('option'); none.value = ''; none.textContent = 'GMなし（全員が進行できる）'; sel.append(none);
+            members.forEach(p => {
+                const o = document.createElement('option'); o.value = p.name;
+                o.textContent = `🎤 ${p.name}${p.name === this.playerName ? '（あなた）' : ''} をGMにする`;
+                sel.append(o);
+            });
+            sel.dataset.options = want;
+        }
+        sel.value = gm || '';
+        sel.disabled = !canEdit;
+
+        // 参加のしかた (GM 本人と部屋主が変えられる)
+        const modes = document.getElementById('gm-modes');
+        modes.hidden = !gm;
+        const canMode = this.isGM() || this.isOwner();
+        modes.querySelectorAll('.gm-mode').forEach(el => {
+            el.classList.toggle('on', (el.dataset.plays === '1') === plays);
+            el.classList.toggle('locked', !canMode);
+            el.querySelector('input').checked = (el.dataset.plays === '1') === plays;
+        });
+        document.getElementById('gm-note').textContent = !gm
+            ? 'GMを決めると、お題を出す・画面を進める・フリップを開くのはGMだけになります。'
+            : canEdit ? 'GMを変えたり外したりできるのは、GM本人と部屋主（👑）です。'
+                : 'GMを変えられるのは、GM本人と部屋主（👑）です。';
+
+        // GM がいるとき、ほかの人には進行ボタンを出さずに案内を出す
+        const waitText = what => `🎤 GM（${gm}）が${what}`;
+        const toggle = (id, show) => { const el = document.getElementById(id); if (el) el.hidden = !show; };
+        toggle('question-input-group', control);
+        toggle('set-question-btn', control);
+        toggle('question-note', control);
+        toggle('question-wait', !control);
+        if (!control) document.getElementById('question-wait').textContent = waitText('お題を出します。少し待ってね');
+        toggle('go-reveal-btn', control);
+        toggle('answer-nav', control);
+        toggle('answer-wait', !control);
+        if (!control) document.getElementById('answer-wait').textContent = waitText('みんなのフリップへ進めます');
+        toggle('reveal-all-btn', control);
+        toggle('hide-all-btn', control);
+        toggle('next-round-btn', control);
+        toggle('reveal-nav', control);
+        toggle('reveal-wait', !control);
+        if (!control) document.getElementById('reveal-wait').textContent = waitText('フリップを開いて、次のお題へ進めます');
+        document.getElementById('reveal-hint').textContent = control
+            ? 'カードをタップでオープン、オープン済みのカードをタップで大きく表示'
+            : 'GMがカードをオープンします。オープン済みのカードはタップで大きく表示できます';
+
+        // 進行に専念する GM は回答欄の代わりに案内を出す
+        const hostOnly = this.isHostOnly();
+        toggle('answer-panel', !hostOnly);
+        toggle('gm-host-panel', hostOnly);
+    },
+
+    setGM(name) {
+        if (!this.canEditGM()) { this.renderRoom(); return; }
+        const target = name && this.state.players[name] && !this.state.players[name].left ? name : null;
+        if (target && target !== this.playerName && !this.isOnline(target)) {
+            alert(`${target} さんはオフラインのため、GMにできません。`);
+            this.renderRoom();
+            return;
+        }
+        const plays = this.state.gm && this.state.gm.name === target ? this.gmPlays() : true;
+        this.state.gm = { name: target, plays, at: this.now() };
+        this.render();
+        this.sync();
+    },
+
+    setGMPlays(plays) {
+        if (!this.gmName() || !(this.isGM() || this.isOwner())) return;
+        this.state.gm = { ...this.state.gm, plays: !!plays, at: this.now() };
+        this.render();
+        this.sync();
     },
 
     renderMemberNote(players, owner) {
@@ -466,13 +620,13 @@ const flipApp = {
 
             card.classList.toggle('open', open);
             card.classList.toggle('disabled', !answered);
-            card.title = !answered ? '' : (open ? 'タップで大きく表示' : 'タップでオープン');
+            card.title = !answered ? '' : (open ? 'タップで大きく表示' : (this.canControl() ? 'タップでオープン' : 'GMがオープンします'));
 
             const back = card.querySelector('.flip-back');
             back.classList.toggle('waiting', !answered);
             back.querySelector('.mark').textContent = answered ? '?' : '…';
             back.querySelector('.status').textContent = answered ? '回答済み' : '回答待ち';
-            back.querySelector('.hint').textContent = answered ? 'タップでオープン' : '';
+            back.querySelector('.hint').textContent = !answered ? '' : (this.canControl() ? 'タップでオープン' : 'GMがオープンします');
 
             card.querySelectorAll('.name-text').forEach(el => { el.textContent = p.name; });
             card.querySelectorAll('.me-badge').forEach(el => { el.style.display = isMe ? '' : 'none'; });
@@ -611,7 +765,7 @@ const flipApp = {
     // ---------- 1枚を大きく表示 ----------
 
     openedPlayers() {
-        return this.activePlayers().filter(p => this.isOpen(p.name));
+        return this.answerers().filter(p => this.isOpen(p.name));
     },
 
     bindZoomEvents() {
@@ -683,6 +837,8 @@ const flipApp = {
         document.getElementById('zoom-pos').textContent = `${i + 1} / ${list.length}`;
         document.getElementById('zoom-prev').disabled = i === 0;
         document.getElementById('zoom-next').disabled = i === list.length - 1;
+        // 伏せるのは進行役 (GM がいれば GM) だけ
+        document.getElementById('zoom-hide').hidden = !this.canControl();
 
         const key = `${p.name}:${p.at}`;
         if (this.zoomKey === key) return;
@@ -812,6 +968,10 @@ const flipApp = {
             if (this.state.owner && this.state.owner.name === name) {
                 this.state.owner = { name: this.playerName, at: t };
             }
+            // 削除した人が GM なら、GM なしに戻す
+            if (this.state.gm && this.state.gm.name === name) {
+                this.state.gm = { name: null, plays: true, at: t };
+            }
         });
         this.render();
         this.sync();
@@ -852,6 +1012,10 @@ const flipApp = {
                 const next = this.activePlayers().find(p => this.isOnline(p.name)) || this.activePlayers()[0];
                 this.state.owner = next ? { name: next.name, at: t } : null;
             }
+            // GM が抜けるときは、GM なしに戻す
+            if (this.state.gm && this.state.gm.name === this.playerName) {
+                this.state.gm = { name: null, plays: true, at: t };
+            }
             await this.pushState(this.state);
         }
         this.roomId = '';
@@ -862,13 +1026,14 @@ const flipApp = {
     },
 
     setQuestion() {
+        if (!this.requireControl()) return;
         const input = document.getElementById('questionInput');
         const text = input.value.trim();
         if (!text) {
             alert('お題を入力してください！');
             return;
         }
-        const hasAnswers = this.activePlayers().some(p => this.hasAnswer(p));
+        const hasAnswers = this.answerers().some(p => this.hasAnswer(p));
         if (hasAnswers) {
             if (!confirm('今の回答をリセットして、新しいお題にしますか？')) return;
             this.startNewRound();
@@ -881,13 +1046,15 @@ const flipApp = {
     },
 
     goStage(name) {
+        if (!this.requireControl()) return;
         this.setStage(name);
         this.render();
         this.sync();
     },
 
     goReveal() {
-        const players = this.activePlayers();
+        if (!this.requireControl()) return;
+        const players = this.answerers();
         const waiting = players.filter(p => !this.hasAnswer(p));
         if (waiting.length > 0) {
             const names = waiting.map(p => p.name).join('、');
@@ -897,7 +1064,8 @@ const flipApp = {
     },
 
     nextRound() {
-        const answered = this.activePlayers().filter(p => this.hasAnswer(p));
+        if (!this.requireControl()) return;
+        const answered = this.answerers().filter(p => this.hasAnswer(p));
         const closed = answered.filter(p => !this.isOpen(p.name));
         if (closed.length > 0 && !confirm(`まだオープンしていないフリップが${closed.length}枚あります。\n次のお題へ進みますか？`)) return;
         this.startNewRound();
@@ -934,6 +1102,7 @@ const flipApp = {
     },
 
     toggleCard(name) {
+        if (!this.canControl()) return;
         const p = this.state.players[name];
         if (!this.hasAnswer(p)) return;
         this.state.reveal[name] = { open: !this.isOpen(name), round: this.state.round, at: this.now() };
@@ -942,8 +1111,9 @@ const flipApp = {
     },
 
     setAllOpen(open) {
+        if (!this.requireControl()) return;
         const t = this.now();
-        this.activePlayers().forEach(p => {
+        this.answerers().forEach(p => {
             if (this.hasAnswer(p)) {
                 this.state.reveal[p.name] = { open, round: this.state.round, at: t };
             }
